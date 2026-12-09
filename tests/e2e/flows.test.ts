@@ -175,8 +175,18 @@ describe("contributor", () => {
 
   test("can load and save it through the shared edit form endpoint (owner access)", async () => {
     const id = state.contributorPlace!.id;
-    expectStatus(await api("GET", `/api/admin/places/${id}`, { token: tokens.CONTRIBUTOR }), 200);
+    const form = await api("GET", `/api/admin/places/${id}`, { token: tokens.CONTRIBUTOR });
+    expectStatus(form, 200);
+    // The edit form reads snake_case fields; camelCase ones would show as blank.
+    assert.equal(form.body.street_address, "1 Công xã Paris");
+    assert.equal(form.body.district, "Quận 1");
+    assert.equal(form.body.is_featured, false);
+    assert.equal(form.body.status, "PENDING");
+    assert.equal(typeof form.body.latitude, "number");
     expectStatus(await api("PUT", `/api/admin/places/${id}`, { token: tokens.CONTRIBUTOR, body: { priceInfo: "Miễn phí" } }), 200);
+    const saved = await api("GET", `/api/admin/places/${id}`, { token: tokens.CONTRIBUTOR });
+    assert.equal(saved.body.price_info, "Miễn phí");
+    assert.equal(saved.body.street_address, "1 Công xã Paris", "saving one field must not clear others");
   });
 
   test("cannot open someone else's place in the edit form", async () => {
@@ -259,6 +269,8 @@ describe("admin", () => {
   test("features, hides and restores a place", async () => {
     const id = state.adminPlace!.id;
     expectStatus(await api("PUT", `/api/admin/places/${id}`, { token: tokens.ADMIN, body: { isFeatured: true } }), 200);
+    const form = await api("GET", `/api/admin/places/${id}`, { token: tokens.ADMIN });
+    assert.equal(form.body.is_featured, true, "the edit form must see that the place is featured");
     expectStatus(await api("DELETE", `/api/admin/places/${id}`, { token: tokens.ADMIN }), [200, 204]);
     expectStatus(await api("GET", `/api/places/${state.adminPlace!.slug}`), 404);
     expectStatus(await api("PATCH", `/api/admin/places/${id}/restore`, { token: tokens.ADMIN }), 200);
@@ -387,11 +399,19 @@ describe("partner", () => {
   });
 
   test("submits a place; admin approves it", async () => {
-    const res = await api("POST", "/api/places/submit", { token: tokens.PARTNER, body: qaPlace("Partner place") });
+    // Fields only the server may set are smuggled in; they must be ignored.
+    const res = await api("POST", "/api/places/submit", {
+      token: tokens.PARTNER,
+      body: qaPlace("Partner place", { isFeatured: true, averageRating: 5, summary: "injected" }),
+    });
     expectStatus(res, 201);
     assert.equal(res.body.place.status, "PENDING");
     state.partnerPlace = { id: res.body.place.id, slug: res.body.place.slug };
     expectStatus(await api("PATCH", `/api/admin/places/${state.partnerPlace.id}/approve`, { token: tokens.ADMIN }), 200);
+    const form = await api("GET", `/api/admin/places/${state.partnerPlace.id}`, { token: tokens.ADMIN });
+    assert.equal(form.body.is_featured, false, "a partner must not be able to feature a place on creation");
+    assert.equal(form.body.average_rating, 0);
+    assert.equal(form.body.summary, null);
   });
 
   test("edits own place but cannot feature it", async () => {

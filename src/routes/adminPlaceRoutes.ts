@@ -362,9 +362,34 @@ router.get("/:id", authenticateToken, requireAdminOrOwner, async (req: AuthReque
             },
         });
 
-        // Transform to match API response format
+        // Same snake_case shape as the public place detail (PlaceDetail in the
+        // frontend), which the edit forms read, plus the moderation fields.
         const transformedPlace = {
-            ...place,
+            id: place.id,
+            name: place.name,
+            slug: place.slug,
+            description: place.description,
+            street_address: place.streetAddress,
+            ward: place.ward,
+            district: place.district,
+            province_city: place.provinceCity,
+            location_description: place.locationDescription,
+            full_address: place.fullAddressGenerated,
+            latitude: place.latitude?.toNumber() ?? null,
+            longitude: place.longitude?.toNumber() ?? null,
+            cover_image_url: place.coverImageUrl,
+            opening_hours: place.openingHours,
+            price_info: place.priceInfo,
+            contact_info: place.contactInfo,
+            tips_notes: place.tipsNotes,
+            summary: place.summary,
+            is_featured: place.isFeatured,
+            average_rating: place.averageRating?.toNumber() ?? 0,
+            status: place.status,
+            is_active: place.isActive,
+            created_by_id: place.createdById,
+            created_at: place.createdAt,
+            updated_at: place.updatedAt,
             categories: place.categories.map(pc => ({
                 id: pc.category.id,
                 name: pc.category.name,
