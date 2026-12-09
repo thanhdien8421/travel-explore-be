@@ -76,58 +76,58 @@ const storageBucket = "images";
  *       500:
  *         description: Server error
  */
+/** ADMIN can manage any place's images; others only places they created. */
+const canManagePlace = async (user: AuthRequest["user"], placeId: string): Promise<boolean> => {
+  if (!user) return false;
+  if (user.role === "ADMIN") return true;
+  const place = await prisma.place.findUnique({ where: { id: placeId }, select: { createdById: true } });
+  return !!place && place.createdById === user.id;
+};
+
 router.post("/signed-url", authenticateToken, async (req: AuthRequest, res: Response) => {
   try {
-    console.log("📝 Signed URL request received");
-    console.log("Request body:", req.body);
-    
-    const supabaseClient = getSupabaseAdmin();
     const { fileName, placeId, isCover, caption } = req.body;
 
-    console.log("fileName:", fileName, "placeId:", placeId);
-
     if (!fileName || typeof fileName !== "string") {
-      console.error("❌ Validation failed: fileName missing or not string");
       return res.status(400).json({ error: "fileName is required and must be a string" });
     }
 
     // Validate file name (prevent directory traversal)
-    if (fileName.includes("/") || fileName.includes("\\")) {
-      console.error("❌ Validation failed: invalid file name (contains / or \\)");
+    if (fileName.includes("/") || fileName.includes("\\") || fileName.includes("..")) {
       return res.status(400).json({ error: "Invalid file name" });
     }
 
-    console.log("✅ Validation passed, generating signed URL for:", fileName);
+    if (placeId !== undefined && placeId !== null && typeof placeId !== "string") {
+      return res.status(400).json({ error: "placeId must be a string" });
+    }
+    if (placeId && !(await canManagePlace(req.user, placeId))) {
+      return res.status(403).json({ error: "Not authorized to add images to this place" });
+    }
 
-    // Generate signed URL valid for 1 hour (3600 seconds)
-    const expiresIn = 3600; // 1 hour
+    const supabaseClient = getSupabaseAdmin();
     const { data, error } = await supabaseClient.storage
       .from(storageBucket)
       .createSignedUploadUrl(fileName);
 
     if (error) {
-      console.error("❌ Error creating signed URL:", error);
+      console.error("Error creating signed upload URL:", error);
       return res.status(500).json({ error: "Failed to generate signed URL" });
     }
 
-    console.log("✅ Signed URL created successfully");
-
     // If placeId provided, save image record to database
-    if (placeId && typeof placeId === 'string') {
+    if (placeId) {
       try {
-        console.log("💾 Saving image record to database...");
-        const placeImage = await prisma.placeImage.create({
+        await prisma.placeImage.create({
           data: {
-            placeId: placeId,
+            placeId,
             imageUrl: fileName,
             isCover: isCover === true,
             caption: caption || undefined,
           },
         });
-        console.log("✅ Image record saved:", placeImage.id);
       } catch (dbError) {
-        console.error("⚠️  Warning: Failed to save image record, but upload proceeding:", dbError);
         // Don't fail the whole request if DB save fails - upload can still proceed
+        console.error("Failed to save image record:", dbError);
       }
     }
 
@@ -136,7 +136,7 @@ router.post("/signed-url", authenticateToken, async (req: AuthRequest, res: Resp
       fileName: fileName,
     });
   } catch (error) {
-    console.error("❌ Error in signed-url endpoint:", error);
+    console.error("Error in signed-url endpoint:", error);
     return res.status(500).json({ error: "Internal server error" });
   }
 });
@@ -150,9 +150,6 @@ router.delete("/image/:imageId", authenticateToken, async (req: AuthRequest, res
       return res.status(400).json({ error: "imageId is required" });
     }
 
-    console.log("🗑️  Deleting image:", imageId);
-
-    // Get image record from database
     const imageRecord = await prisma.placeImage.findUnique({
       where: { id: imageId },
     });
@@ -160,33 +157,30 @@ router.delete("/image/:imageId", authenticateToken, async (req: AuthRequest, res
     if (!imageRecord) {
       return res.status(404).json({ error: "Image not found" });
     }
+    if (!(await canManagePlace(req.user, imageRecord.placeId))) {
+      return res.status(403).json({ error: "Not authorized to delete this image" });
+    }
 
-    // Delete from Supabase Storage
+    // Delete from Supabase Storage (continue with DB deletion even if this fails)
     const supabaseClient = getSupabaseAdmin();
     const { error: storageError } = await supabaseClient.storage
       .from(storageBucket)
       .remove([imageRecord.imageUrl]);
 
     if (storageError) {
-      console.warn("⚠️  Warning: Failed to delete from storage:", storageError);
-      // Continue with DB deletion even if storage deletion fails
-    } else {
-      console.log("✅ Deleted from Supabase Storage:", imageRecord.imageUrl);
+      console.warn("Failed to delete image from storage:", storageError);
     }
 
-    // Delete from database
     await prisma.placeImage.delete({
       where: { id: imageId },
     });
 
-    console.log("✅ Deleted from database:", imageId);
-
-    return res.json({ 
+    return res.json({
       message: "Image deleted successfully",
       imageId,
     });
   } catch (error) {
-    console.error("❌ Error deleting image:", error);
+    console.error("Error deleting image:", error);
     return res.status(500).json({ error: "Failed to delete image" });
   }
 });
@@ -201,31 +195,25 @@ router.patch("/image/:imageId", authenticateToken, async (req: AuthRequest, res:
       return res.status(400).json({ error: "imageId is required" });
     }
 
-    console.log("✏️  Updating image:", imageId);
-    console.log("Request body:", req.body);
-
     // Convert isCover to boolean if it's a string
-    if (typeof isCover === 'string') {
-      isCover = isCover === 'true';
+    if (typeof isCover === "string") {
+      isCover = isCover === "true";
     }
 
-    // Verify image exists
     const existingImage = await prisma.placeImage.findUnique({
       where: { id: imageId },
     });
 
     if (!existingImage) {
-      console.error("❌ Image not found:", imageId);
       return res.status(404).json({ error: "Image not found" });
     }
+    if (!(await canManagePlace(req.user, existingImage.placeId))) {
+      return res.status(403).json({ error: "Not authorized to update this image" });
+    }
 
-    // If setting this image as cover, we need to unset other covers for the same place
+    // Setting this image as cover: unset other covers for the same place atomically
     if (isCover === true) {
-      console.log("🔄 Setting as cover image, unsetting other covers for place:", existingImage.placeId);
-      
-      // Use a transaction to handle this atomically
       await prisma.$transaction(async (tx) => {
-        // First, unset all covers for this place
         await tx.placeImage.updateMany({
           where: {
             placeId: existingImage.placeId,
@@ -236,7 +224,6 @@ router.patch("/image/:imageId", authenticateToken, async (req: AuthRequest, res:
           },
         });
 
-        // Then set this image as cover
         await tx.placeImage.update({
           where: { id: imageId },
           data: {
@@ -246,9 +233,7 @@ router.patch("/image/:imageId", authenticateToken, async (req: AuthRequest, res:
         });
       });
 
-      console.log("✅ Image set as cover successfully:", imageId);
-
-      return res.json({ 
+      return res.json({
         message: "Image updated successfully",
         image: {
           id: existingImage.id,
@@ -257,58 +242,47 @@ router.patch("/image/:imageId", authenticateToken, async (req: AuthRequest, res:
           is_cover: true,
         },
       });
-    } else {
-      // Just update the metadata without changing cover status
-      const updateData: any = {};
-      if (isCover !== undefined) {
-        updateData.isCover = Boolean(isCover);
-      }
-      if (caption !== undefined) {
-        updateData.caption = caption;
-      }
+    }
 
-      if (Object.keys(updateData).length === 0) {
-        console.log("⚠️  No fields to update");
-        return res.json({ 
-          message: "No updates made",
-          image: {
-            id: existingImage.id,
-            image_url: existingImage.imageUrl,
-            caption: existingImage.caption,
-            is_cover: existingImage.isCover,
-          },
-        });
-      }
+    // Just update the metadata without changing cover status
+    const updateData: { isCover?: boolean; caption?: string } = {};
+    if (isCover !== undefined) {
+      updateData.isCover = Boolean(isCover);
+    }
+    if (caption !== undefined) {
+      updateData.caption = caption;
+    }
 
-      const updatedImage = await prisma.placeImage.update({
-        where: { id: imageId },
-        data: updateData,
-      });
-
-      console.log("✅ Image updated successfully:", imageId);
-
-      return res.json({ 
-        message: "Image updated successfully",
+    if (Object.keys(updateData).length === 0) {
+      return res.json({
+        message: "No updates made",
         image: {
-          id: updatedImage.id,
-          image_url: updatedImage.imageUrl,
-          caption: updatedImage.caption,
-          is_cover: updatedImage.isCover,
+          id: existingImage.id,
+          image_url: existingImage.imageUrl,
+          caption: existingImage.caption,
+          is_cover: existingImage.isCover,
         },
       });
     }
+
+    const updatedImage = await prisma.placeImage.update({
+      where: { id: imageId },
+      data: updateData,
+    });
+
+    return res.json({
+      message: "Image updated successfully",
+      image: {
+        id: updatedImage.id,
+        image_url: updatedImage.imageUrl,
+        caption: updatedImage.caption,
+        is_cover: updatedImage.isCover,
+      },
+    });
   } catch (error) {
-    console.error("❌ Error updating image:", error);
-    console.error("Full error object:", {
-      message: (error as any).message,
-      code: (error as any).code,
-    });
-    return res.status(500).json({ 
-      error: "Failed to update image",
-      details: (error as any).message,
-    });
+    console.error("Error updating image:", error);
+    return res.status(500).json({ error: "Failed to update image" });
   }
 });
 
 export default router;
-

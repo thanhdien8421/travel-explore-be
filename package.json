@@ -4,14 +4,11 @@
   "main": "index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc",
+    "openapi": "tsx scripts/generate-openapi.ts",
+    "build": "npm run openapi && tsc",
     "start": "node dist/index.js",
-    "test:api": "tsx scripts/test-api-full.ts",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate deploy",
-    "migrate:data": "tsx prisma/migrate-data.ts",
-    "migrate:add-is-active": "tsx prisma/add-is-active.ts",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "prisma:migrate": "prisma migrate deploy"
   },
   "type": "module",
   "keywords": [],
@@ -30,6 +27,7 @@
     "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
     "express": "^5.1.0",
+    "express-rate-limit": "^8.7.5",
     "express-validator": "^7.2.1",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",

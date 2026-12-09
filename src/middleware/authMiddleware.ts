@@ -1,7 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
-
-const JWT_SECRET = process.env.JWT_SECRET || "your_jwt_secret";
+import { getJwtSecret } from "../config/auth.js";
 
 export interface AuthRequest extends Request {
   user?: { id: string; role: string };
@@ -16,39 +15,35 @@ export const authenticateToken = (
   const token = authHeader?.split(" ")[1];
 
   if (!token) {
-    console.error("No token provided");
     return res.status(401).json({ error: "Missing token" });
   }
 
   try {
-    console.log("Verifying token with JWT_SECRET:", JWT_SECRET);
-    const user = jwt.verify(token, JWT_SECRET) as { id: string; role: string };
-    console.log("Token verified successfully, user:", user);
-    req.user = user;
+    const user = jwt.verify(token, getJwtSecret()) as { id: string; role: string };
+    req.user = { id: user.id, role: user.role };
     next();
-  } catch (error: unknown) {
-    console.error("Token verification failed:", error);
-    res.status(403).json({ error: "Invalid token" });
+  } catch {
+    res.status(401).json({ error: "Invalid or expired token" });
   }
 };
 
 /**
- * Middleware to check if user is ADMIN
- * Must be used after authenticateToken
+ * Allow only the given roles. Must be used after authenticateToken.
  */
-export const requireAdmin = (
-  req: AuthRequest,
-  res: Response,
-  next: NextFunction
-) => {
-  if (!req.user) {
-    return res.status(401).json({ error: "Unauthorized: User not found" });
-  }
+export const requireRole =
+  (...roles: string[]) =>
+  (req: AuthRequest, res: Response, next: NextFunction) => {
+    if (!req.user) {
+      return res.status(401).json({ error: "Unauthorized: User not found" });
+    }
+    if (!roles.includes(req.user.role)) {
+      return res.status(403).json({ error: "Forbidden: insufficient role" });
+    }
+    next();
+  };
 
-  if (req.user.role !== "ADMIN") {
-    console.warn(`Access denied: User ${req.user.id} with role ${req.user.role} tried to access admin endpoint`);
-    return res.status(403).json({ error: "Forbidden: Admin access required" });
-  }
+/** Only ADMIN. Must be used after authenticateToken. */
+export const requireAdmin = requireRole("ADMIN");
 
-  next();
-};
+/** Only PARTNER. Must be used after authenticateToken. */
+export const requirePartner = requireRole("PARTNER");
