@@ -4,6 +4,7 @@
  */
 
 import type { Request, Response, NextFunction } from "express";
+import { logger, getRequestId } from "../lib/logger.js";
 
 export class AppError extends Error {
   statusCode: number;
@@ -33,6 +34,7 @@ export const errorHandler = (
 
   // Prisma errors
   if (err.name === "PrismaClientKnownRequestError") {
+    logger.warn(`Prisma error on ${req.method} ${req.originalUrl}`, { id: getRequestId(req), err });
     return res.status(400).json({
       status: "error",
       message: "Database error occurred",
@@ -40,7 +42,7 @@ export const errorHandler = (
   }
 
   // Default error
-  console.error("ERROR 💥", err);
+  logger.error(`Unhandled error on ${req.method} ${req.originalUrl}`, { id: getRequestId(req), err });
   return res.status(500).json({
     status: "error",
     message: "Something went wrong!",

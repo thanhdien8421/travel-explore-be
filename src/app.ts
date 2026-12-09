@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import type { CorsOptions } from "cors";
 import helmet from "helmet";
+import { rateLimit } from "express-rate-limit";
 import swaggerUi from "swagger-ui-express";
 import placeRoutes from "./routes/placesRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
@@ -11,8 +12,17 @@ import adminPlaceRoutes from "./routes/adminPlaceRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import wardRoutes from "./routes/wardRoutes.js";
 import uploadRoutes from "./routes/uploadRoutes.js";
+import travelPlanRoutes from "./routes/travelPlanRoutes.js";
+import bookingRoutes from "./routes/bookingRoutes.js";
+import partnerRoutes from "./routes/partnerRoutes.js";
+import partnerDashboardRoutes from "./routes/partnerDashboardRoutes.js";
+import contributorDashboardRoutes from "./routes/contributorDashboardRoutes.js";
+import userRoutes from "./routes/userRoutes.js";
+import userDashboardRoutes from "./routes/userDashboardRoutes.js";
 import { errorHandler } from "./middleware/errorHandler.js";
-import { swaggerSpec } from "./config/swagger.js";
+import { requestLogger } from "./lib/logger.js";
+import geocodeRoutes from "./routes/geocodeRoutes.js";
+import { openapiSpec } from "./config/openapi.generated.js";
 
 // Load environment variables from .env outside production.
 // On Vercel (NODE_ENV=production) configuration is injected by Project Settings,
@@ -54,15 +64,10 @@ const configuredOrigins = (process.env.FRONTEND_URL ?? "")
 const allowAllOrigins = configuredOrigins.includes("*");
 const allowedOriginPatterns = configuredOrigins.filter((value) => value !== "*");
 
-// Outside production also trust the usual local frontend dev servers so a FE on
-// localhost is not blocked by a production FRONTEND_URL.
+// Outside production also trust a frontend on any local port (dev server, a
+// `next start` for tests, ...) so it is not blocked by a production FRONTEND_URL.
 if (process.env.NODE_ENV !== "production") {
-  for (const devOrigin of [
-    "http://localhost:3000",
-    "http://localhost:5173",
-    "http://127.0.0.1:3000",
-    "http://127.0.0.1:5173",
-  ]) {
+  for (const devOrigin of ["http://localhost:*", "http://127.0.0.1:*"]) {
     if (!allowedOriginPatterns.includes(devOrigin)) {
       allowedOriginPatterns.push(devOrigin);
     }
@@ -90,13 +95,9 @@ const isOriginAllowed = (origin: string): boolean => {
   return originMatchers.some((matches) => matches(normalizedOrigin));
 };
 
-// Startup snapshot of what the running process actually resolved. Check this
-// line in the deploy logs first when CORS misbehaves.
+// Startup snapshot of the resolved CORS policy (no raw env values).
 console.log(
-  "[CORS] " +
-    `NODE_ENV=${process.env.NODE_ENV ?? "(unset)"} ` +
-    `FRONTEND_URL=${JSON.stringify(process.env.FRONTEND_URL ?? null)} ` +
-    `allowList=[${allowedOriginPatterns.join(", ")}]` +
+  `[CORS] allowList has ${allowedOriginPatterns.length} origin(s)` +
     (allowAllOrigins || allowedOriginPatterns.length === 0
       ? " (reflecting any origin)"
       : "")
@@ -139,11 +140,12 @@ app.use(
   })
 );
 
+app.use(requestLogger);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Swagger API Documentation
-app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openapiSpec));
 
 /**
  * @swagger
@@ -178,14 +180,37 @@ app.get("/health", (req, res) => {
 });
 
 // API routes
-app.use("/api/auth", authRoutes);
+// Throttle credential endpoints against brute force (per client IP).
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Quá nhiều lần thử. Vui lòng thử lại sau ít phút." },
+});
+app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/places", placeRoutes);
 app.use("/api/places", reviewRoute);
 app.use("/api", visitRoutes);
 app.use("/api/admin/places", adminPlaceRoutes);
-app.use("/api/categories", categoryRoutes);
-app.use("/api/wards", wardRoutes);
+// Reference data rarely changes: let the Vercel CDN serve it (1h, refreshed in background).
+const cacheReferenceData: express.RequestHandler = (req, res, next) => {
+  if (req.method === "GET") {
+    res.set("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+  }
+  next();
+};
+app.use("/api/categories", cacheReferenceData, categoryRoutes);
+app.use("/api/wards", cacheReferenceData, wardRoutes);
 app.use("/api/upload", uploadRoutes);
+app.use("/api/geocode", geocodeRoutes);
+app.use("/api/plans", travelPlanRoutes);
+app.use("/api", bookingRoutes);
+app.use("/api", partnerRoutes);
+app.use("/api", partnerDashboardRoutes);
+app.use("/api", contributorDashboardRoutes);
+app.use("/api", userRoutes);
+app.use("/api/users", userDashboardRoutes);
 
 // 404 handler
 app.use((req, res) => {

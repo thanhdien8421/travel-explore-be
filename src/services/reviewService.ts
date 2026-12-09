@@ -4,30 +4,36 @@ export const createReview = async (
   placeId: string,
   userId: string,
   rating: number,
-  comment: string
+  comment: string | null
 ) => {
-  // Tạo review
-  const review = await prisma.review.create({
-    data: {
-      placeId,
-      userId,
-      rating,
-      comment,
+  // Check if place exists, is active, and is approved
+  const place = await prisma.place.findFirst({
+    where: { 
+      id: placeId,
+      isActive: true,
+      status: 'APPROVED'
     },
+    select: { id: true },
   });
 
-  // Cập nhật average_rating của place
-  const reviews = await prisma.review.findMany({
-    where: { placeId },
-    select: { rating: true },
-  });
+  if (!place) {
+    throw new Error("Place not found or not available for review");
+  }
 
-  const average =
-    reviews.reduce((sum: number, r: { rating: number }) => sum + r.rating, 0) / reviews.length;
-
-  await prisma.place.update({
-    where: { id: placeId },
-    data: { averageRating: Number(average.toFixed(1)) },
+  // Create the review and recompute the average atomically.
+  const review = await prisma.$transaction(async (tx) => {
+    const created = await tx.review.create({
+      data: { placeId, userId, rating, comment },
+    });
+    const { _avg } = await tx.review.aggregate({
+      where: { placeId },
+      _avg: { rating: true },
+    });
+    await tx.place.update({
+      where: { id: placeId },
+      data: { averageRating: Number((_avg.rating ?? 0).toFixed(1)) },
+    });
+    return created;
   });
 
   return review;

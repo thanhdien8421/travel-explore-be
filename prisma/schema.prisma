@@ -17,7 +17,9 @@
 generator client {
   provider        = "prisma-client"
   output          = "../src/generated/prisma"
-  previewFeatures = ["partialIndexes"]
+  // relationJoins: load relations in the same SQL statement (one database
+  // round trip per query instead of one per relation).
+  previewFeatures = ["partialIndexes", "relationJoins"]
 }
 
 datasource db {

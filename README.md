@@ -1,379 +1,149 @@
-# Travel Explore Backend 🌍
+# Travel Explore Backend
 
-A modern, scalable REST API for a travel location discovery platform focused on Ho Chi Minh City, built with Express.js, TypeScript, Prisma ORM, and PostgreSQL.
+REST API for Travel Explore, a place-discovery app for Ho Chi Minh City.
+Live: https://travel-explore-be.vercel.app (interactive docs at [`/api-docs`](https://travel-explore-be.vercel.app/api-docs)).
 
-## 📋 Table of Contents
+## Tech stack
 
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Getting Started](#getting-started)
-- [API Documentation](#api-documentation)
-- [Project Structure](#project-structure)
-- [Environment Variables](#environment-variables)
-- [Database Schema](#database-schema)
-- [Development](#development)
-- [Features Implementation Sources](#features-implementation-sources)
-- [Future Enhancements](#future-enhancements)
+- Node.js (ESM) + TypeScript, Express 5
+- Prisma 7 (`prisma-client` generator, `@prisma/adapter-pg`) on Supabase PostgreSQL
+- Supabase Storage for images (signed upload URLs)
+- JWT auth (HS256, 7-day tokens), bcrypt password hashing
+- Optional AI: Gemini review summaries, semantic search via `ai-server/`
 
-## ✨ Features
+## Features and endpoints
 
-- **CRUD Operations**: Create, read, update, and delete locations
-- **Search & Filter**: Search by name/description/location, filter by rating
-- **Pagination**: Configurable page size with metadata
-- **Validation**: Request validation using express-validator
-- **Error Handling**: Centralized error handling middleware
-- **Security**: CORS, Helmet security headers
-- **Type Safety**: Full TypeScript implementation
-- **API Documentation**: Interactive Swagger/OpenAPI docs
-- **Statistics**: Admin dashboard statistics endpoint
+Full request/response docs are in Swagger (`/api-docs`). In short:
 
-## 🛠 Tech Stack
+| Area | Endpoints | Who |
+| --- | --- | --- |
+| Auth | `POST /api/auth/register`, `POST /api/auth/login` (rate-limited) | public |
+| Places | `GET /api/places`, `GET /api/places/:slug`, `GET /api/places/:slug/reviews`, `GET /api/places/:slug/summary`, `GET /api/places/search-ai` | public |
+| Place submission | `POST /api/places/submit` (created as PENDING) | logged in |
+| Reviews / visits | `POST /api/places/:placeId/reviews`, `GET/POST /api/me/visits`, `DELETE /api/me/visits/:placeId` | logged in |
+| Travel plans | `/api/plans`, `/api/plans/:id`, `/api/plans/:id/items` | logged in |
+| Bookings | `POST/GET /api/bookings`, `DELETE /api/bookings/:id` | logged in |
+| Profile | `PUT /api/users/profile`, `PUT /api/users/change-password`, `GET /api/users/stats`, `GET /api/users/reviews` | logged in |
+| Partner | `POST /api/partners/register` (public lead form); `/api/partner/stats`, `/api/partner/places`, `/api/partner/bookings` | PARTNER |
+| Contributor | `/api/contributor/stats`, `/api/contributor/places` | CONTRIBUTOR |
+| Admin | `/api/admin/places` (CRUD, approve/reject/restore, AI summary, stats), `/api/admin/users`, `/api/admin/partners`, `/api/admin/bookings` | ADMIN |
+| Uploads | `POST /api/upload/signed-url`, `PATCH/DELETE /api/upload/image/:id` | owner or ADMIN |
+| Geocoding | `GET /api/geocode/search?q=`, `GET /api/geocode/reverse?lat=&lon=` (Nominatim proxy for the map picker; some VN networks cannot reach openstreetmap.org) | logged in |
+| Reference data | `GET /api/categories`, `GET /api/wards`, `GET /health` | public |
 
-- **Runtime**: Node.js with TypeScript
-- **Framework**: Express.js 5.x
-- **Database**: PostgreSQL
-- **ORM**: Prisma
-- **Validation**: express-validator
-- **Security**: Helmet, CORS
-- **Documentation**: Swagger/OpenAPI
-- **Dev Tools**: tsx (TypeScript execution)
+Partners and contributors can also `GET`/`PUT /api/admin/places/:id` for places **they created**.
 
-## 🚀 Getting Started
+Roles: `USER`, `CONTRIBUTOR`, `PARTNER`, `ADMIN`. Registration always creates `USER`; promote accounts from the admin Users screen (`PATCH /api/admin/users/:id/role`). The first ADMIN has to be set directly in the database.
 
-### Prerequisites
-
-- Node.js (v18 or higher)
-- PostgreSQL (v14 or higher)
-- npm or yarn
-
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd travel-explore-be
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Set up environment variables**
-   
-   Create a `.env` file in the root directory:
-   ```env
-   DATABASE_URL="postgresql://postgres:password@localhost:5432/travel_explore"
-   PORT=8000
-   NODE_ENV=development
-   FRONTEND_URL="http://localhost:3000"
-   ```
-
-4. **Set up the database**
-   
-   Create the PostgreSQL database:
-   ```sql
-   CREATE DATABASE travel_explore;
-   ```
-
-5. **Run database migrations**
-   ```bash
-   npx prisma generate
-   npx prisma db push
-   ```
-
-6. **Seed the database** (optional)
-   
-   Run the SQL script in `database.sql` to populate with sample Ho Chi Minh City locations.
-
-7. **Start the development server**
-   ```bash
-   npm run dev
-   ```
-
-The server will start on `http://localhost:8000`
-
-## 📖 API Documentation
-
-Interactive API documentation is available via Swagger UI:
-
-**Swagger UI**: [http://localhost:8000/api-docs](http://localhost:8000/api-docs)
-
-### Quick API Reference
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/health` | Health check |
-| GET | `/api/locations` | Get all locations (with search/filter) |
-| GET | `/api/locations/:id` | Get location by ID |
-| POST | `/api/locations` | Create new location |
-| PUT | `/api/locations/:id` | Update location |
-| DELETE | `/api/locations/:id` | Delete location |
-| GET | `/api/locations/statistics` | Get statistics (admin) |
-
-### Example Requests
-
-**Get all locations with search:**
-```bash
-curl "http://localhost:8000/api/locations?search=Chợ&minRating=4"
-```
-
-**Create a new location:**
-```bash
-curl -X POST http://localhost:8000/api/locations \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "Bảo tàng Mỹ thuật",
-    "description": "Bảo tàng nghệ thuật đương đại với nhiều tác phẩm nổi tiếng",
-    "location": "Quận 3, TP. Hồ Chí Minh",
-    "image": "https://example.com/image.jpg",
-    "rating": 4.2
-  }'
-```
-
-## 📁 Project Structure
-
-```
-travel-explore-be/
-├── src/
-│   ├── config/
-│   │   └── swagger.ts           # Swagger/OpenAPI configuration
-│   ├── middleware/
-│   │   └── errorHandler.ts      # Error handling middleware
-│   ├── routes/
-│   │   └── locations.ts         # Location routes with Swagger docs
-│   ├── services/
-│   │   └── locationService.ts   # Business logic layer
-│   ├── types/
-│   │   └── location.types.ts    # TypeScript interfaces
-│   ├── validators/
-│   │   └── locationValidator.ts # Request validation rules
-│   └── index.ts                 # Application entry point
-├── prisma/
-│   └── schema.prisma            # Database schema
-├── .env                         # Environment variables
-├── database.sql                 # Database setup script
-├── package.json
-├── tsconfig.json
-└── README.md
-```
-
-## 🔧 Environment Variables
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `DATABASE_URL` | PostgreSQL connection string | Required |
-| `PORT` | Server port | `8000` |
-| `NODE_ENV` | Environment (development/production) | `development` |
-| `FRONTEND_URL` | Frontend URL for CORS | `http://localhost:3000` |
-
-## 🗄 Database Schema
-
-```prisma
-model Location {
-  id          Int      @id @default(autoincrement())
-  name        String
-  description String
-  location    String
-  image       String
-  rating      Float    @default(5.0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-}
-```
-
-## 💻 Development
-
-### Available Scripts
+## Getting started
 
 ```bash
-# Start development server with hot reload
-npm run dev
-
-# Build for production
-npm run build
-
-# Start production server
-npm start
-
-# Generate Prisma client
+npm install
+cp .env.example .env   # or create .env, see below
 npx prisma generate
-
-# Push schema changes to database
-npx prisma db push
-
-# Open Prisma Studio (database GUI)
-npx prisma studio
+npm run dev            # http://localhost:8000
 ```
 
-### Code Quality
+There are no migrations or seed scripts in this repo: it runs against the existing Supabase database. Generate types with `npx prisma generate`. Do not run `prisma migrate` against the shared database.
 
-The project uses:
-- **TypeScript** for type safety
-- **ESLint** for code linting (optional)
-- **Prettier** for code formatting (optional)
+### Scripts
 
-### Testing API Endpoints
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Start with hot reload (`tsx watch src/index.ts`) |
+| `npm run openapi` | Regenerate `src/config/openapi.generated.ts` from the `@swagger` JSDoc in `src/routes` |
+| `npm run build` | `openapi` + `tsc` to `dist/` |
+| `npm start` | Run the compiled server |
+| `DEMO_PASSWORD=... npm run demo:accounts` | Create or reset `{admin,partner,contributor,user}@travelexplore.com` with that password |
+| `npm test` | Fast API tests with **no database** (auth, role guards, validation, CORS, docs) |
+| `DEMO_PASSWORD=... npm run test:e2e` | End-to-end flows for every role against a running API (see [Testing](#testing)) |
+| `npm run data:health` | Report broken image links, oversized images, places without coordinates. Add `-- --apply` to fix them |
 
-Use the Swagger UI at `/api-docs` or tools like:
-- Postman
-- Insomnia
-- cURL
-- Thunder Client (VS Code extension)
-
-## 📚 Features Implementation Sources
-
-This backend was built by combining best practices from multiple open-source projects:
-
-### 1. **quendp/g4-mini-project-2**
-- ✅ RESTful API structure
-- ✅ CRUD operations pattern
-- ✅ Error handling middleware
-- ✅ Route organization
-
-### 2. **rameshraman86/travel-buddy**
-- ✅ Service layer architecture
-- ✅ Centralized error handling with custom AppError
-- ✅ Async handler wrapper for routes
-- ✅ Statistics endpoint for admin dashboard
-
-### 3. **shsarv/TravelYaari-react**
-- ✅ Request validation patterns
-- ✅ Form validation rules (min/max length, required fields)
-- ✅ Validation middleware structure
-
-### 4. **XuanYing0915/KH_Travel_Project**
-- ✅ Search functionality (by name, description, location)
-- ✅ Filter by rating
-- ✅ Pagination support
-- ✅ Query parameter handling
-
-### 5. **JuditKaramazov/TakeYouThere**
-- ✅ Clean API response structure
-- ✅ Consistent status/data format
-- ✅ Proper HTTP status codes
-
-## 🔐 Security Features
-
-- **Helmet.js**: Security headers protection
-- **CORS**: Configured cross-origin resource sharing
-- **Input Validation**: All inputs validated before processing
-- **Error Handling**: Sensitive errors not exposed to client
-- **Type Safety**: TypeScript for compile-time checks
-
-## 🚀 Deployment
-
-### Production Build
-
-```bash
-npm run build
-npm start
-```
-
-### Environment Setup
-
-For production, ensure:
-1. Set `NODE_ENV=production`
-2. Use strong database credentials
-3. Configure proper CORS origins
-4. Set up SSL/TLS certificates
-5. Use process managers (PM2, systemd)
-
-### Deploying to Vercel
-
-This repo is Vercel-ready:
-
-- [`src/app.ts`](src/app.ts) builds and **exports** the Express app (no `app.listen`).
-- [`src/index.ts`](src/index.ts) is only the long-running bootstrap used locally and by Docker — it is **not** imported on Vercel.
-- [`api/index.ts`](api/index.ts) is the serverless entry point that exports the app as the handler.
-- [`vercel.json`](vercel.json) rewrites every request to that function (and runs `prisma generate` before building).
-
-> Browsers block a cross-origin call when the **preflight `OPTIONS`** request returns no
-> `Access-Control-Allow-Origin` header. If the request never reaches Express (e.g. Vercel
-> answers its own `404 NOT_FOUND`), no amount of CORS configuration in the code will help —
-> the platform routing must be fixed first, which is what the files above do.
-
-Set the following **Environment Variables** in *Vercel → Project → Settings → Environment Variables*:
+## Environment variables
 
 | Variable | Required | Notes |
 | --- | --- | --- |
-| `DATABASE_URL` | ✅ | Supabase connection string (when using the pooler add `?pgbouncer=true&connection_limit=1`) |
-| `FRONTEND_URL` | ✅ | Exact FE origin, e.g. `https://travel-explore-fe.vercel.app`. A comma-separated list and `*` wildcards are supported. If unset, the API reflects any origin. |
-| `JWT_SECRET` | ✅ | Must match the secret used to sign tokens |
-| Supabase keys (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, …) | ⚠️ | Required by the upload feature |
+| `DATABASE_URL` | yes | Supabase Postgres URL. On Vercel use the pooler connection string. |
+| `JWT_SECRET` | yes | Long random string. The server refuses to sign or verify tokens in production without it. |
+| `FRONTEND_URL` | yes | FE origin(s), comma-separated, `*` wildcards allowed, e.g. `https://travel-explore-fe.vercel.app,https://travel-explore-fe-*.vercel.app`. If unset, any origin is allowed. |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | yes | Signed upload URLs and image deletion |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Building public image URLs |
+| `GEMINI_API_KEY` | no | Enables admin "generate AI summary". Without it that endpoint returns 503. |
+| `GEMINI_MODEL` | no | Defaults to `gemini-2.5-flash` |
+| `PG_POOL_MAX` | no | Max DB connections per serverless instance (default 5) |
+| `PG_IDLE_TIMEOUT_MS` | no | How long an idle DB connection is kept (default 10 s in production, 5 min locally, since reconnecting to a far-away database costs 1-2 s) |
+| `AI_SERVER_URL` | no | URL of the `ai-server/` semantic search service. Without it `/api/places/search-ai` falls back to keyword search. |
+| `PORT` | no | Local only (default 8000). Do not set on Vercel. |
+| `LOG_LEVEL` | no | `debug`, `info`, `warn`, `error` (default `debug` locally, `info` in production) |
+| `LOG_REQUESTS` | no | One log line per request (default on locally, off on Vercel, which logs requests itself) |
+| `LOG_SQL` | no | `true` logs every Prisma query with its duration |
+| `LOG_FILE` | no | Also append every log entry as a JSON line to this file, e.g. `logs/dev.log` |
+| `LOG_FORMAT` | no | `json` for JSON lines on the console (default: coloured text) |
 
-Do **not** set `PORT` on Vercel — the platform manages it. `NODE_ENV=production` is set automatically, so `.env` is intentionally not loaded there.
+## Logging
 
-After deploying, verify the preflight directly with curl (a browser fetch is itself subject to CORS, curl is not):
+Every response carries an `X-Request-Id` header; the same id appears in the log line for that request and in any error logged while handling it, so a failing call in the browser's Network tab can be found in the server log.
+
+Locally (`npm run dev`) you get one line per request:
+
+```
+14:02:11.532 INFO  GET /api/places?limit=12 200 84ms {"id":"9af6b6c4"}
+14:02:13.020 WARN  POST /api/places/x/reviews 400 3ms {"id":"d89dae17","user":"USER:1a2b3c4d"}
+```
+
+Useful combinations in `.env`:
 
 ```bash
-curl -i -X OPTIONS "https://travel-explore-be.vercel.app/api/places?limit=12&featured=true" \
+LOG_SQL=true                 # see each query and how long it took
+LOG_FILE=logs/dev.log        # keep a JSON-lines log to grep later (logs/ is git-ignored)
+LOG_LEVEL=warn               # only problems
+```
+
+Request bodies are never logged (they contain passwords). In code, use `logger` from `src/lib/logger.ts` instead of `console.*`.
+
+## Testing
+
+| Command | Needs | Covers |
+| --- | --- | --- |
+| `npm test` | nothing (no database, no network) | 401/403 on every protected area, input validation, CORS, request ids, OpenAPI paths |
+| `DEMO_PASSWORD=... npm run test:e2e` | a running API (`npm run dev`) and the demo accounts | 46 checks: browsing, search, auth, and each role's flow (contributor submits, admin approves/rejects/creates/manages users, user reviews/visits/plans, partner lead -> account, bookings and confirmation) |
+
+The e2e run writes to the real database, but only its own data: places named `[QA] …`, users `qa.*@qa.travelexplore.test`, and `[QA]` partner leads. Reviews and bookings go to those QA places, so real ratings never change. Everything is hard-deleted when the run ends (and at the start, in case an earlier run crashed). To test a deployment instead: `API_URL=https://travel-explore-be.vercel.app DEMO_PASSWORD=... npm run test:e2e` (note the auth rate limit: 30 logins per 15 minutes per IP).
+
+## Project structure
+
+```
+api/index.ts            Vercel serverless entry (exports the Express app)
+src/app.ts              Express app: CORS, security headers, rate limits, routes
+src/index.ts            Local/Docker bootstrap (app.listen)
+src/config/             JWT config, Swagger options, generated OpenAPI spec
+src/middleware/         authenticateToken, requireRole/requireAdmin, error handler
+src/routes/             One router per area (see table above)
+src/services/           Business logic and Prisma queries
+src/lib/                Prisma client, Supabase helpers, logger
+src/docs/               Extra OpenAPI paths (YAML) for routes without @swagger comments
+tests/api/              No-database API tests (npm test)
+tests/e2e/              Role flow tests against a running API (npm run test:e2e)
+scripts/                OpenAPI generator, demo accounts, data health check
+prisma/schema.prisma    Data model (maps to existing snake_case tables)
+ai-server/              Optional embedding search service (needs an OpenAI-compatible embedding server)
+```
+
+## Deploying to Vercel
+
+- `api/index.ts` exports the app; `vercel.json` rewrites every path to it and runs `npx prisma generate && npm run build`.
+- `NODE_ENV=production` is set by Vercel, so `.env` is not loaded there. Set the variables above in *Project → Settings → Environment Variables*.
+
+Check CORS after a deploy with curl:
+
+```bash
+curl -i -X OPTIONS "https://travel-explore-be.vercel.app/api/places" \
   -H "Origin: https://travel-explore-fe.vercel.app" \
   -H "Access-Control-Request-Method: GET"
 ```
 
-A correct response is `204 No Content` **with** `Access-Control-Allow-Origin: https://travel-explore-fe.vercel.app`.
+The response should be `204` with `Access-Control-Allow-Origin: https://travel-explore-fe.vercel.app`.
 
-### Docker (Optional)
+## License
 
-```dockerfile
-FROM node:18-alpine
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci --only=production
-COPY . .
-RUN npx prisma generate
-RUN npm run build
-EXPOSE 8000
-CMD ["npm", "start"]
-```
-
-## 🔮 Future Enhancements
-
-- [ ] User authentication & authorization (JWT)
-- [ ] Image upload functionality (AWS S3, Cloudinary)
-- [ ] Location comments and reviews
-- [ ] Location categories and tags
-- [ ] Map integration with coordinates
-- [ ] Rate limiting
-- [ ] Caching layer (Redis)
-- [ ] Logging system (Winston/Morgan)
-- [ ] Unit and integration tests
-- [ ] CI/CD pipeline
-- [ ] Docker containerization
-- [ ] API versioning
-- [ ] WebSocket for real-time updates
-
-## 📝 License
-
-This project is licensed under the ISC License.
-
-## 👥 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-## 🐛 Troubleshooting
-
-### Server won't start
-- Check if PostgreSQL is running
-- Verify `DATABASE_URL` in `.env`
-- Run `npx prisma generate`
-- Check if port 8000 is available
-
-### Database connection fails
-- Verify PostgreSQL credentials
-- Check if database `travel_explore` exists
-- Run `npx prisma db push` to sync schema
-
-### TypeScript errors
-- Run `npm install` to ensure all types are installed
-- Check `tsconfig.json` configuration
-- Ensure `@types/*` packages are installed
-
-## 📞 Support
-
-For support, please open an issue in the GitHub repository.
-
----
-
-**Made with ❤️ for travelers exploring Ho Chi Minh City**
+ISC

@@ -58,21 +58,26 @@ router.post(
     const { placeId } = req.params;
     const { rating, comment } = req.body;
 
-    if (!rating)
-      return res.status(400).json({ error: "Rating is required" });
+    const numericRating = Number(rating);
+    if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
+      return res.status(400).json({ error: "Rating must be an integer from 1 to 5" });
+    }
+    if (comment !== undefined && comment !== null && (typeof comment !== "string" || comment.length > 2000)) {
+      return res.status(400).json({ error: "Comment must be text of at most 2000 characters" });
+    }
+    if (!placeId) {
+      return res.status(400).json({ error: "placeId is required" });
+    }
 
     try {
-        if (!placeId) {
-            return res.status(400).json({ error: "placeId is required" });
-        }
-
-        const review = await createReview(placeId, req.user!.id, rating, comment);
-
-        res.status(201).json(review);
+      const review = await createReview(placeId, req.user!.id, numericRating, comment?.trim() || null);
+      res.status(201).json(review);
     } catch (error: unknown) {
-      console.error(error);
-      const errorMessage = error instanceof Error ? error.message : "Failed to create review";
-      res.status(500).json({ error: errorMessage });
+      if (error instanceof Error && error.message.startsWith("Place not found")) {
+        return res.status(404).json({ error: "Place not found or not available for review" });
+      }
+      console.error("Failed to create review:", error);
+      res.status(500).json({ error: "Failed to create review" });
     }
   }
 );

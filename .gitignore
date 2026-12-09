@@ -44,5 +44,9 @@ Thumbs.db
 # Backups & Scripts (development only)
 backups/
 *.backup
-scripts/
+scripts/*
+# ...except scripts the build and demo setup depend on
+!scripts/generate-openapi.ts
+!scripts/create-demo-accounts.ts
+!scripts/data-health.ts
 verify-db.ts

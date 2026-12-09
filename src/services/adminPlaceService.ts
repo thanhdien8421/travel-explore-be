@@ -1,15 +1,19 @@
-import { Prisma } from "../generated/prisma/client.js";
+import { Prisma, PlaceStatus } from "../generated/prisma/client.js";
 import axios from "axios";
 import { prisma } from "../lib/prisma.js";
+import { generatePlaceSummary } from "./aiService.js";
 
 const generateSlug = (name: string): string => {
     return name
+        .trim()
         .toLowerCase()
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .replace(/đ/g, "d")
-        .replace(/ /g, "-")
-        .replace(/[^\w-]+/g, "");
+        .replace(/\s+/g, "-")
+        .replace(/[^\w-]+/g, "")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "");
 };
 
 interface CreatePlaceInput {
@@ -29,6 +33,8 @@ interface CreatePlaceInput {
     tipsNotes?: string;
     isFeatured?: boolean;
     categoryIds?: string[];
+    createdById?: string;
+    isAdmin?: boolean;
 }
 
 /**
@@ -61,6 +67,7 @@ interface GetAdminPlacesFilter {
     search?: string;
     category?: string;
     ward?: string;
+    status?: PlaceStatus;
     sortBy?: "name" | "createdAt" | "featured";
     sortOrder?: "asc" | "desc";
     limit?: number;
@@ -80,9 +87,11 @@ export const getAdminPlaces = async (
         coverImageUrl: string | null;
         isFeatured: boolean;
         isActive: boolean;
+        status: string;
         averageRating: Prisma.Decimal;
         categories: Array<{ categoryId: string; category: { id: string; name: string } }>;
         createdAt: Date;
+        createdBy?: { id: string; fullName: string | null; email: string } | null;
         images?: Array<{ id: string; image_url: string; is_cover: boolean }>;
     }>;
     pagination: {
@@ -92,11 +101,11 @@ export const getAdminPlaces = async (
         totalPages: number;
     };
 }> => {
-    console.time('getAdminPlaces-total');
     const {
         search,
         category,
         ward,
+        status,
         sortBy = "createdAt",
         sortOrder = "desc",
         limit = 10,
@@ -125,6 +134,11 @@ export const getAdminPlaces = async (
         };
     }
 
+    // Filter by status (PENDING, APPROVED, REJECTED)
+    if (status) {
+        where.status = status;
+    }
+
     // Build orderBy
     let orderBy: Prisma.PlaceOrderByWithRelationInput = {};
     if (sortBy === "name") {
@@ -139,12 +153,9 @@ export const getAdminPlaces = async (
     const skip = (page - 1) * limit;
 
     // Get total count
-    console.time('getAdminPlaces-count');
     const total = await prisma.place.count({ where });
-    console.timeEnd('getAdminPlaces-count');
 
     // Get places
-    console.time('getAdminPlaces-findMany');
     const places = await prisma.place.findMany({
         where,
         select: {
@@ -157,6 +168,7 @@ export const getAdminPlaces = async (
             coverImageUrl: true,
             isFeatured: true,
             isActive: true,
+            status: true,
             averageRating: true,
             categories: {
                 select: {
@@ -178,14 +190,19 @@ export const getAdminPlaces = async (
                 orderBy: { createdAt: 'desc' as const },
             },
             createdAt: true,
+            createdBy: {
+                select: {
+                    id: true,
+                    fullName: true,
+                    email: true,
+                },
+            },
         },
         orderBy,
         skip,
         take: limit,
     });
-    console.timeEnd('getAdminPlaces-findMany');
 
-    console.timeEnd('getAdminPlaces-total');
 
     // Transform response to snake_case for consistency with frontend
     const transformedPlaces = places.map((place) => ({
@@ -217,10 +234,15 @@ export const createPlace = async (data: CreatePlaceInput) => {
         provinceCity = "TP. Hồ Chí Minh",
         locationDescription,
         categoryIds = [],
+        createdById,
+        isAdmin = false,
         ...restOfData
     } = data;
 
     const slug = generateSlug(name);
+
+    // Status: APPROVED if admin, PENDING if regular user
+    const status: PlaceStatus = isAdmin ? PlaceStatus.APPROVED : PlaceStatus.PENDING;
 
     // Use provided coordinates if available, otherwise geocode
     let latitude: number | null = data.latitude ?? null;
@@ -235,6 +257,7 @@ export const createPlace = async (data: CreatePlaceInput) => {
             const nominatimUrl = `https://nominatim.openstreetmap.org/search?q=${encodedAddress}&format=json&addressdetails=1&limit=1`;
 
             const response = await axios.get(nominatimUrl, {
+                timeout: 5000, // never let geocoding stall place creation
                 headers: {
                     "User-Agent": "TravelExploreApp/1.0 (contact@travelexplore.com)",
                 },
@@ -246,7 +269,8 @@ export const createPlace = async (data: CreatePlaceInput) => {
                 longitude = parseFloat(result.lon);
             }
         } catch (error) {
-            console.error("Error fetching from OpenStreetMap Nominatim API:", error);
+            const message = error instanceof Error ? error.message : String(error);
+            console.warn("Geocoding failed, creating place without coordinates:", message);
         }
     }
 
@@ -262,7 +286,7 @@ export const createPlace = async (data: CreatePlaceInput) => {
     const newPlace = await prisma.place.create({
         data: {
             ...restOfData,
-            name,
+            name: name.trim(),
             slug,
             streetAddress: streetAddress || null,
             ward,
@@ -270,8 +294,10 @@ export const createPlace = async (data: CreatePlaceInput) => {
             provinceCity,
             locationDescription: locationDescription || null,
             fullAddressGenerated,
-            latitude: latitude ? new Prisma.Decimal(latitude) : null,
-            longitude: longitude ? new Prisma.Decimal(longitude) : null,
+            latitude: latitude != null ? new Prisma.Decimal(latitude) : null,
+            longitude: longitude != null ? new Prisma.Decimal(longitude) : null,
+            status: status,
+            createdById: createdById || null,
             // Add categories if provided
             ...(categoryIds.length > 0 && {
                 categories: {
@@ -309,11 +335,11 @@ interface UpdatePlaceInput {
 }
 
 export const updatePlace = async (id: string, data: UpdatePlaceInput) => {
-    const updateData: any = {};
+    const updateData: Prisma.PlaceUpdateInput = {};
 
     // Only update fields that are provided
     if (data.name) {
-        updateData.name = data.name;
+        updateData.name = data.name.trim();
         updateData.slug = generateSlug(data.name);
     }
     if (data.description !== undefined) updateData.description = data.description;
@@ -332,10 +358,10 @@ export const updatePlace = async (id: string, data: UpdatePlaceInput) => {
 
     // Update coordinates
     if (data.latitude !== undefined) {
-        updateData.latitude = data.latitude ? new Prisma.Decimal(data.latitude) : null;
+        updateData.latitude = data.latitude != null ? new Prisma.Decimal(data.latitude) : null;
     }
     if (data.longitude !== undefined) {
-        updateData.longitude = data.longitude ? new Prisma.Decimal(data.longitude) : null;
+        updateData.longitude = data.longitude != null ? new Prisma.Decimal(data.longitude) : null;
     }
 
     // Regenerate full_address_generated if any address field changed
@@ -349,12 +375,18 @@ export const updatePlace = async (id: string, data: UpdatePlaceInput) => {
         // Get current place to get unchanged fields
         const currentPlace = await prisma.place.findUnique({ where: { id } });
         if (currentPlace) {
+            const streetAddressValue = typeof updateData.streetAddress === 'string' ? updateData.streetAddress : (updateData.streetAddress === null ? null : currentPlace.streetAddress);
+            const wardValue = typeof updateData.ward === 'string' ? updateData.ward : currentPlace.ward;
+            const districtValue = typeof updateData.district === 'string' ? updateData.district : (updateData.district === null ? null : currentPlace.district);
+            const provinceCityValue = typeof updateData.provinceCity === 'string' ? updateData.provinceCity : currentPlace.provinceCity;
+            const locationDescriptionValue = typeof updateData.locationDescription === 'string' ? updateData.locationDescription : (updateData.locationDescription === null ? null : currentPlace.locationDescription);
+            
             updateData.fullAddressGenerated = generateFullAddress(
-                updateData.streetAddress ?? currentPlace.streetAddress,
-                updateData.ward ?? currentPlace.ward,
-                updateData.district ?? currentPlace.district,
-                updateData.provinceCity ?? currentPlace.provinceCity,
-                updateData.locationDescription ?? currentPlace.locationDescription
+                streetAddressValue,
+                wardValue,
+                districtValue,
+                provinceCityValue,
+                locationDescriptionValue
             );
         }
     }
@@ -386,12 +418,104 @@ export const updatePlace = async (id: string, data: UpdatePlaceInput) => {
     return updatedPlace;
 };
 
-export const deletePlace = async (id: string) => {
-    // Soft delete: just set isActive to false
-    const deletedPlace = await prisma.place.update({
+/**
+ * Delete a place - soft or hard delete
+ * Soft delete: Sets isActive to false (default)
+ * Hard delete: Permanently removes from database
+ */
+export const deletePlace = async (id: string, permanent: boolean = false) => {
+    if (permanent) {
+        // Hard delete - permanently remove
+        await prisma.place.delete({
+            where: { id },
+        });
+        return null;
+    } else {
+        // Soft delete: just set isActive to false
+        const deletedPlace = await prisma.place.update({
+            where: { id },
+            data: { isActive: false },
+        });
+        return deletedPlace;
+    }
+};
+
+/**
+ * Restore a soft-deleted place
+ */
+export const restorePlace = async (id: string) => {
+    const place = await prisma.place.update({
         where: { id },
-        data: { isActive: false },
+        data: { isActive: true },
+    });
+    return place;
+};
+
+/**
+ * Approve a pending place
+ */
+export const approvePlace = async (id: string) => {
+    const place = await prisma.place.update({
+        where: { id },
+        data: { status: PlaceStatus.APPROVED },
+    });
+    return place;
+};
+
+/**
+ * Reject a pending place
+ */
+export const rejectPlace = async (id: string) => {
+    const place = await prisma.place.update({
+        where: { id },
+        data: { status: PlaceStatus.REJECTED },
+    });
+    return place;
+};
+
+/**
+ * Get pending places count (for admin dashboard)
+ */
+export const getPendingPlacesCount = async (): Promise<number> => {
+    return prisma.place.count({
+        where: { status: PlaceStatus.PENDING },
+    });
+};
+
+export const generateAndSaveSummary = async (placeId: string) => {
+    // 1. Get place and its reviews
+    const place = await prisma.place.findUnique({
+        where: { id: placeId },
+        include: {
+            reviews: {
+                select: {
+                    comment: true,
+                },
+                orderBy: {
+                    createdAt: 'desc'
+                },
+                take: 50 // Limit to last 50 reviews to match AI service limit
+            }
+        }
     });
 
-    return deletedPlace;
+    if (!place) {
+        throw new Error("Place not found");
+    }
+
+    // 2. Extract comments
+    const comments = place.reviews
+        .map(r => r.comment)
+        .filter((c): c is string => c !== null && c !== undefined && c.trim() !== "");
+
+    // 3. Generate summary
+    const summary = await generatePlaceSummary(comments);
+
+    // 4. Save summary to database
+    const updatedPlace = await prisma.place.update({
+        where: { id: placeId },
+        data: { summary }
+    });
+
+    return updatedPlace;
 };

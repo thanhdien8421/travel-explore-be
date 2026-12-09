@@ -3,9 +3,14 @@
  * Interactive API documentation for Travel Explore Backend
  */
 
-import swaggerJsdoc from "swagger-jsdoc";
+import type swaggerJsdoc from "swagger-jsdoc";
 
-const options: swaggerJsdoc.Options = {
+/**
+ * The spec is generated at build time by scripts/generate-openapi.ts into
+ * src/config/openapi.generated.ts, because the route sources (where the
+ * @swagger JSDoc lives) are not shipped with the Vercel function.
+ */
+export const swaggerOptions: swaggerJsdoc.Options = {
   definition: {
     openapi: "3.0.0",
     info: {
@@ -19,8 +24,8 @@ const options: swaggerJsdoc.Options = {
     },
     servers: [
       {
-        url: process.env.BACKEND_URL || 'http://localhost:8000', // Dùng biến môi trường
-        description: 'Server',
+        url: "/",
+        description: "This server",
       },
     ],
     tags: [
@@ -582,7 +587,5 @@ const options: swaggerJsdoc.Options = {
       },
     },
   },
-  apis: ["./src/routes/*.ts", "./src/index.ts"],
+  apis: ["./src/routes/*.ts", "./src/app.ts", "./src/docs/*.yaml"],
 };
-
-export const swaggerSpec = swaggerJsdoc(options);
