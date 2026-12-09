@@ -225,6 +225,8 @@ export const searchPlaces = async (options: SearchOptions): Promise<SearchRespon
     orderBy = { averageRating: "asc" };
   } else if (sortBy === "name_desc") {
     orderBy = { name: "desc" };
+  } else if (sortBy === "newest") {
+    orderBy = { createdAt: "desc" };
   }
 
   // Get total count

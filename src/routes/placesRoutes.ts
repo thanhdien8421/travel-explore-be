@@ -473,7 +473,7 @@ router.post("/submit", authenticateToken, async (req: AuthRequest, res: Response
     const newPlace = await createPlace({
       ...req.body,
       createdById: req.user?.id,
-      isAdmin: false, // User submission, not admin
+      isAdmin: req.user?.role === "ADMIN", // admins publish directly, others need approval
     });
 
     res.status(201).json({
