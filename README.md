@@ -53,6 +53,7 @@ There are no migrations or seed scripts in this repo: it runs against the existi
 | `npm run openapi` | Regenerate `src/config/openapi.generated.ts` from the `@swagger` JSDoc in `src/routes` |
 | `npm run build` | `openapi` + `tsc` to `dist/` |
 | `npm start` | Run the compiled server |
+| `DEMO_PASSWORD=... npm run demo:accounts` | Create or reset `demo.{admin,partner,contributor,user}@travelexplore.demo` with that password |
 
 ## Environment variables
 
@@ -65,6 +66,7 @@ There are no migrations or seed scripts in this repo: it runs against the existi
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Building public image URLs |
 | `GEMINI_API_KEY` | no | Enables admin "generate AI summary". Without it that endpoint returns 503. |
 | `GEMINI_MODEL` | no | Defaults to `gemini-2.5-flash` |
+| `PG_POOL_MAX` | no | Max DB connections per serverless instance (default 5) |
 | `AI_SERVER_URL` | no | URL of the `ai-server/` semantic search service. Without it `/api/places/search-ai` falls back to keyword search. |
 | `PORT` | no | Local only (default 8000). Do not set on Vercel. |
 
