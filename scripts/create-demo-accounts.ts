@@ -3,7 +3,7 @@
  *
  *   DEMO_PASSWORD='...' npm run demo:accounts
  *
- * Accounts: demo.admin@, demo.partner@, demo.contributor@, demo.user@ travelexplore.demo
+ * Accounts: admin@, partner@, contributor@, user@ travelexplore.com
  * Re-running resets their password, role and active flag; no other users are touched.
  * The password is never stored in the repo: pass it via DEMO_PASSWORD.
  */
@@ -19,10 +19,10 @@ if (!password || password.length < 8) {
 }
 
 const accounts: Array<{ email: string; fullName: string; role: UserRole }> = [
-  { email: "demo.admin@travelexplore.demo", fullName: "Demo Admin", role: UserRole.ADMIN },
-  { email: "demo.partner@travelexplore.demo", fullName: "Demo Partner", role: UserRole.PARTNER },
-  { email: "demo.contributor@travelexplore.demo", fullName: "Demo Contributor", role: UserRole.CONTRIBUTOR },
-  { email: "demo.user@travelexplore.demo", fullName: "Demo User", role: UserRole.USER },
+  { email: "admin@travelexplore.com", fullName: "Admin", role: UserRole.ADMIN },
+  { email: "partner@travelexplore.com", fullName: "Partner", role: UserRole.PARTNER },
+  { email: "contributor@travelexplore.com", fullName: "Contributor", role: UserRole.CONTRIBUTOR },
+  { email: "user@travelexplore.com", fullName: "User", role: UserRole.USER },
 ];
 
 const passwordHash = await hashPassword(password);
