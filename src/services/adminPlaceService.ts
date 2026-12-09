@@ -101,7 +101,6 @@ export const getAdminPlaces = async (
         totalPages: number;
     };
 }> => {
-    console.time('getAdminPlaces-total');
     const {
         search,
         category,
@@ -154,12 +153,9 @@ export const getAdminPlaces = async (
     const skip = (page - 1) * limit;
 
     // Get total count
-    console.time('getAdminPlaces-count');
     const total = await prisma.place.count({ where });
-    console.timeEnd('getAdminPlaces-count');
 
     // Get places
-    console.time('getAdminPlaces-findMany');
     const places = await prisma.place.findMany({
         where,
         select: {
@@ -206,9 +202,7 @@ export const getAdminPlaces = async (
         skip,
         take: limit,
     });
-    console.timeEnd('getAdminPlaces-findMany');
 
-    console.timeEnd('getAdminPlaces-total');
 
     // Transform response to snake_case for consistency with frontend
     const transformedPlaces = places.map((place) => ({

@@ -1,0 +1,151 @@
+# OpenAPI paths for routes whose handlers carry no @swagger comment.
+# Merged into the spec by scripts/generate-openapi.ts (see config/swagger.ts `apis`).
+paths:
+  /api/plans:
+    get:
+      summary: List the current user's travel plans
+      tags: [Travel Plans]
+      security: [{ bearerAuth: [] }]
+      responses:
+        200: { description: "[{ id, name, item_count }]" }
+        401: { description: Not signed in }
+    post:
+      summary: Create a travel plan
+      tags: [Travel Plans]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, example: "Cuối tuần ở Sài Gòn" }
+      responses:
+        201: { description: The new plan }
+        400: { description: Missing name }
+  /api/plans/{id}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string } }
+    get:
+      summary: Get one plan with its places
+      tags: [Travel Plans]
+      security: [{ bearerAuth: [] }]
+      responses:
+        200: { description: Plan with items }
+        404: { description: Not found or not yours }
+    delete:
+      summary: Delete a plan
+      tags: [Travel Plans]
+      security: [{ bearerAuth: [] }]
+      responses:
+        200: { description: Deleted }
+        404: { description: Not found or not yours }
+  /api/plans/{id}/items:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string } }
+    post:
+      summary: Add a place to a plan
+      tags: [Travel Plans]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [placeId]
+              properties:
+                placeId: { type: string }
+      responses:
+        201: { description: Added }
+        400: { description: Missing placeId }
+  /api/plans/{id}/items/{placeId}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string } }
+      - { in: path, name: placeId, required: true, schema: { type: string } }
+    delete:
+      summary: Remove a place from a plan
+      tags: [Travel Plans]
+      security: [{ bearerAuth: [] }]
+      responses:
+        200: { description: Removed }
+  /api/users/profile:
+    put:
+      summary: Update the current user's name
+      tags: [User Dashboard]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fullName: { type: string }
+      responses:
+        200: { description: Updated user }
+  /api/users/change-password:
+    put:
+      summary: Change the current user's password
+      tags: [User Dashboard]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string }
+      responses:
+        200: { description: Changed }
+        400: { description: Wrong current password or weak new password }
+  /api/users/stats:
+    get:
+      summary: Counts of the current user's visits, reviews, plans and bookings
+      tags: [User Dashboard]
+      security: [{ bearerAuth: [] }]
+      responses:
+        200: { description: Stats }
+  /api/users/reviews:
+    get:
+      summary: Reviews written by the current user
+      tags: [User Dashboard]
+      security: [{ bearerAuth: [] }]
+      responses:
+        200: { description: Reviews with their places }
+  /api/places/{slug}/reviews:
+    get:
+      summary: All reviews of a place, newest first
+      tags: [Reviews]
+      parameters:
+        - { in: path, name: slug, required: true, schema: { type: string } }
+      responses:
+        200: { description: Reviews }
+  /api/upload/image/{imageId}:
+    parameters:
+      - { in: path, name: imageId, required: true, schema: { type: string } }
+    patch:
+      summary: Set an image as cover or change its caption (admin or place owner)
+      tags: [Upload]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                isCover: { type: boolean }
+                caption: { type: string }
+      responses:
+        200: { description: Updated image }
+        403: { description: Not the place owner }
+    delete:
+      summary: Delete an image from storage and the database (admin or place owner)
+      tags: [Upload]
+      security: [{ bearerAuth: [] }]
+      responses:
+        200: { description: Deleted }
+        403: { description: Not the place owner }

@@ -20,6 +20,8 @@ import contributorDashboardRoutes from "./routes/contributorDashboardRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import userDashboardRoutes from "./routes/userDashboardRoutes.js";
 import { errorHandler } from "./middleware/errorHandler.js";
+import { requestLogger } from "./lib/logger.js";
+import geocodeRoutes from "./routes/geocodeRoutes.js";
 import { openapiSpec } from "./config/openapi.generated.js";
 
 // Load environment variables from .env outside production.
@@ -62,15 +64,10 @@ const configuredOrigins = (process.env.FRONTEND_URL ?? "")
 const allowAllOrigins = configuredOrigins.includes("*");
 const allowedOriginPatterns = configuredOrigins.filter((value) => value !== "*");
 
-// Outside production also trust the usual local frontend dev servers so a FE on
-// localhost is not blocked by a production FRONTEND_URL.
+// Outside production also trust a frontend on any local port (dev server, a
+// `next start` for tests, ...) so it is not blocked by a production FRONTEND_URL.
 if (process.env.NODE_ENV !== "production") {
-  for (const devOrigin of [
-    "http://localhost:3000",
-    "http://localhost:5173",
-    "http://127.0.0.1:3000",
-    "http://127.0.0.1:5173",
-  ]) {
+  for (const devOrigin of ["http://localhost:*", "http://127.0.0.1:*"]) {
     if (!allowedOriginPatterns.includes(devOrigin)) {
       allowedOriginPatterns.push(devOrigin);
     }
@@ -143,6 +140,7 @@ app.use(
   })
 );
 
+app.use(requestLogger);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -205,6 +203,7 @@ const cacheReferenceData: express.RequestHandler = (req, res, next) => {
 app.use("/api/categories", cacheReferenceData, categoryRoutes);
 app.use("/api/wards", cacheReferenceData, wardRoutes);
 app.use("/api/upload", uploadRoutes);
+app.use("/api/geocode", geocodeRoutes);
 app.use("/api/plans", travelPlanRoutes);
 app.use("/api", bookingRoutes);
 app.use("/api", partnerRoutes);

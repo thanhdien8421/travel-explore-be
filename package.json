@@ -9,7 +9,10 @@
     "start": "node dist/index.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy",
-    "demo:accounts": "tsx scripts/create-demo-accounts.ts"
+    "demo:accounts": "tsx scripts/create-demo-accounts.ts",
+    "test": "tsx --test \"tests/api/**/*.test.ts\"",
+    "test:e2e": "tsx --test --test-concurrency=1 \"tests/e2e/**/*.test.ts\"",
+    "data:health": "tsx scripts/data-health.ts"
   },
   "type": "module",
   "keywords": [],
@@ -43,6 +46,7 @@
     "@types/swagger-ui-express": "^4.1.8",
     "dotenv": "^18.0.0",
     "prisma": "^7.10.1",
+    "sharp": "^0.35.6",
     "swagger-jsdoc": "^6.3.0",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3"

@@ -114,17 +114,21 @@ router.post("/signed-url", authenticateToken, async (req: AuthRequest, res: Resp
       return res.status(500).json({ error: "Failed to generate signed URL" });
     }
 
-    // If placeId provided, save image record to database
+    // If placeId provided, save image record to database. The id is returned so
+    // the client can delete the row again if its upload to storage fails.
+    let imageId: string | undefined;
     if (placeId) {
       try {
-        await prisma.placeImage.create({
+        const image = await prisma.placeImage.create({
           data: {
             placeId,
             imageUrl: fileName,
             isCover: isCover === true,
             caption: caption || undefined,
           },
+          select: { id: true },
         });
+        imageId = image.id;
       } catch (dbError) {
         // Don't fail the whole request if DB save fails - upload can still proceed
         console.error("Failed to save image record:", dbError);
@@ -134,6 +138,7 @@ router.post("/signed-url", authenticateToken, async (req: AuthRequest, res: Resp
     return res.json({
       signedUrl: data.signedUrl,
       fileName: fileName,
+      ...(imageId ? { imageId } : {}),
     });
   } catch (error) {
     console.error("Error in signed-url endpoint:", error);

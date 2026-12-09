@@ -587,5 +587,5 @@ export const swaggerOptions: swaggerJsdoc.Options = {
       },
     },
   },
-  apis: ["./src/routes/*.ts", "./src/app.ts"],
+  apis: ["./src/routes/*.ts", "./src/app.ts", "./src/docs/*.yaml"],
 };

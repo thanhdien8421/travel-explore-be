@@ -92,8 +92,9 @@ router.get("/", async (req: Request, res: Response) => {
     const ward = (req.query.ward as string) || "";
     const district = (req.query.district as string) || "";
     const sortBy = (req.query.sortBy as string) || "name_asc";
-    const limit = parseInt(req.query.limit as string) || 10;
-    const page = parseInt(req.query.page as string) || 1;
+    // Clamp paging so ?limit=100000 cannot dump (and slow down) the whole table.
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 10));
+    const page = Math.max(1, parseInt(req.query.page as string) || 1);
     const featured = req.query.featured === "true";
 
     // If featured flag is set, get featured places (backward compatibility)
@@ -168,7 +169,7 @@ router.get("/", async (req: Request, res: Response) => {
 router.get("/search-ai", async (req: Request, res: Response) => {
   try {
     const query = (req.query.query as string) || "";
-    const limit = parseInt(req.query.limit as string) || 3;
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit as string) || 3));
 
     if (!query) {
       return res.status(400).json({ message: "Query parameter is required" });

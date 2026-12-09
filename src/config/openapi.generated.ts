@@ -2415,6 +2415,269 @@ export const openapiSpec: Record<string, unknown> = {
         }
       }
     },
+    "/api/contributor/places": {
+      "get": {
+        "summary": "Get places created by the contributor",
+        "tags": [
+          "Contributor"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of contributor's places"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a new place (contributor submission)",
+        "tags": [
+          "Contributor"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "ward",
+                  "categoryIds"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "streetAddress": {
+                    "type": "string"
+                  },
+                  "ward": {
+                    "type": "string"
+                  },
+                  "district": {
+                    "type": "string"
+                  },
+                  "provinceCity": {
+                    "type": "string"
+                  },
+                  "coverImageUrl": {
+                    "type": "string"
+                  },
+                  "categoryIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Place created successfully (pending approval)"
+          }
+        }
+      }
+    },
+    "/api/contributor/places/{id}": {
+      "put": {
+        "summary": "Update contributor's own place (only if pending or rejected)",
+        "tags": [
+          "Contributor"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Place updated successfully"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete contributor's own place (only if pending or rejected)",
+        "tags": [
+          "Contributor"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Place deleted successfully"
+          }
+        }
+      }
+    },
+    "/api/contributor/stats": {
+      "get": {
+        "summary": "Get contributor dashboard statistics",
+        "tags": [
+          "Contributor"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Contributor statistics"
+          }
+        }
+      }
+    },
+    "/api/geocode/reverse": {
+      "get": {
+        "summary": "Find the address of a coordinate (Nominatim proxy)",
+        "tags": [
+          "Geocoding"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lat",
+            "required": true,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lon",
+            "required": true,
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ displayName } or { displayName: null } when nothing is there"
+          },
+          "400": {
+            "description": "Invalid coordinates"
+          },
+          "502": {
+            "description": "Geocoder unavailable"
+          }
+        }
+      }
+    },
+    "/api/geocode/search": {
+      "get": {
+        "summary": "Find coordinates for an address (Nominatim proxy)",
+        "tags": [
+          "Geocoding"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Up to 5 matches as { lat, lon, displayName }"
+          },
+          "400": {
+            "description": "Missing query"
+          },
+          "502": {
+            "description": "Geocoder unavailable"
+          }
+        }
+      }
+    },
     "/api/me/visits": {
       "post": {
         "summary": "Mark a place as visited",
@@ -3061,6 +3324,29 @@ export const openapiSpec: Record<string, unknown> = {
         }
       }
     },
+    "/api/places/{slug}/reviews": {
+      "get": {
+        "summary": "All reviews of a place, newest first",
+        "tags": [
+          "Reviews"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reviews"
+          }
+        }
+      }
+    },
     "/api/places/{slug}/summary": {
       "get": {
         "summary": "Get AI-generated summary for a place",
@@ -3265,6 +3551,267 @@ export const openapiSpec: Record<string, unknown> = {
         }
       }
     },
+    "/api/plans": {
+      "get": {
+        "summary": "List the current user's travel plans",
+        "tags": [
+          "Travel Plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "[{ id, name, item_count }]"
+          },
+          "401": {
+            "description": "Not signed in"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a travel plan",
+        "tags": [
+          "Travel Plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "example": "Cuối tuần ở Sài Gòn"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new plan"
+          },
+          "400": {
+            "description": "Missing name"
+          }
+        }
+      }
+    },
+    "/api/plans/{id}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Get one plan with its places",
+        "tags": [
+          "Travel Plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plan with items"
+          },
+          "404": {
+            "description": "Not found or not yours"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a plan",
+        "tags": [
+          "Travel Plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted"
+          },
+          "404": {
+            "description": "Not found or not yours"
+          }
+        }
+      }
+    },
+    "/api/plans/{id}/items": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Add a place to a plan",
+        "tags": [
+          "Travel Plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "placeId"
+                ],
+                "properties": {
+                  "placeId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added"
+          },
+          "400": {
+            "description": "Missing placeId"
+          }
+        }
+      }
+    },
+    "/api/plans/{id}/items/{placeId}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "path",
+          "name": "placeId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "delete": {
+        "summary": "Remove a place from a plan",
+        "tags": [
+          "Travel Plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed"
+          }
+        }
+      }
+    },
+    "/api/upload/image/{imageId}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "imageId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "patch": {
+        "summary": "Set an image as cover or change its caption (admin or place owner)",
+        "tags": [
+          "Upload"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "isCover": {
+                    "type": "boolean"
+                  },
+                  "caption": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated image"
+          },
+          "403": {
+            "description": "Not the place owner"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete an image from storage and the database (admin or place owner)",
+        "tags": [
+          "Upload"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted"
+          },
+          "403": {
+            "description": "Not the place owner"
+          }
+        }
+      }
+    },
     "/api/upload/signed-url": {
       "post": {
         "summary": "Get signed upload URL for image",
@@ -3332,6 +3879,116 @@ export const openapiSpec: Record<string, unknown> = {
         }
       }
     },
+    "/api/users/change-password": {
+      "put": {
+        "summary": "Change the current user's password",
+        "tags": [
+          "User Dashboard"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "currentPassword",
+                  "newPassword"
+                ],
+                "properties": {
+                  "currentPassword": {
+                    "type": "string"
+                  },
+                  "newPassword": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Changed"
+          },
+          "400": {
+            "description": "Wrong current password or weak new password"
+          }
+        }
+      }
+    },
+    "/api/users/profile": {
+      "put": {
+        "summary": "Update the current user's name",
+        "tags": [
+          "User Dashboard"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated user"
+          }
+        }
+      }
+    },
+    "/api/users/reviews": {
+      "get": {
+        "summary": "Reviews written by the current user",
+        "tags": [
+          "User Dashboard"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reviews with their places"
+          }
+        }
+      }
+    },
+    "/api/users/stats": {
+      "get": {
+        "summary": "Counts of the current user's visits, reviews, plans and bookings",
+        "tags": [
+          "User Dashboard"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stats"
+          }
+        }
+      }
+    },
     "/api/wards": {
       "get": {
         "summary": "Get all unique wards",
@@ -3360,193 +4017,6 @@ export const openapiSpec: Record<string, unknown> = {
           },
           "500": {
             "description": "Server error"
-          }
-        }
-      }
-    },
-    "/contributor/places": {
-      "get": {
-        "summary": "Get places created by the contributor",
-        "tags": [
-          "Contributor"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "PENDING",
-                "APPROVED",
-                "REJECTED"
-              ]
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "default": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "default": 10
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List of contributor's places"
-          }
-        }
-      },
-      "post": {
-        "summary": "Create a new place (contributor submission)",
-        "tags": [
-          "Contributor"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "name",
-                  "ward",
-                  "categoryIds"
-                ],
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  },
-                  "description": {
-                    "type": "string"
-                  },
-                  "streetAddress": {
-                    "type": "string"
-                  },
-                  "ward": {
-                    "type": "string"
-                  },
-                  "district": {
-                    "type": "string"
-                  },
-                  "provinceCity": {
-                    "type": "string"
-                  },
-                  "coverImageUrl": {
-                    "type": "string"
-                  },
-                  "categoryIds": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Place created successfully (pending approval)"
-          }
-        }
-      }
-    },
-    "/contributor/places/{id}": {
-      "put": {
-        "summary": "Update contributor's own place (only if pending or rejected)",
-        "tags": [
-          "Contributor"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Place updated successfully"
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete contributor's own place (only if pending or rejected)",
-        "tags": [
-          "Contributor"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Place deleted successfully"
-          }
-        }
-      }
-    },
-    "/contributor/stats": {
-      "get": {
-        "summary": "Get contributor dashboard statistics",
-        "tags": [
-          "Contributor"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Contributor statistics"
           }
         }
       }

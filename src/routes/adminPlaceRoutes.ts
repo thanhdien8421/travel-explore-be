@@ -75,7 +75,6 @@ router.get("/stats", authenticateToken, requireAdmin, async (req: AuthRequest, r
     try {
         const search = (req.query.search as string) || "";
 
-        console.time('getAdminStats-total');
 
         // Build where clause
         const where: Prisma.PlaceWhereInput = {};
@@ -87,7 +86,6 @@ router.get("/stats", authenticateToken, requireAdmin, async (req: AuthRequest, r
         }
 
         // Get all matching places for stats
-        console.time('getAdminStats-findMany');
         const places = await prisma.place.findMany({
             where,
             select: {
@@ -95,7 +93,6 @@ router.get("/stats", authenticateToken, requireAdmin, async (req: AuthRequest, r
                 averageRating: true,
             },
         });
-        console.timeEnd('getAdminStats-findMany');
 
         const totalLocations = places.length;
         const placesWithRatings = places.filter(p => Number(p.averageRating) > 0);
@@ -104,7 +101,6 @@ router.get("/stats", authenticateToken, requireAdmin, async (req: AuthRequest, r
             : 0;
         const highQualityLocations = places.filter(p => p.isFeatured).length;
 
-        console.timeEnd('getAdminStats-total');
 
         // Get pending places count
         const pendingCount = await getPendingPlacesCount();

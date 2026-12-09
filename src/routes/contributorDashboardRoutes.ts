@@ -27,7 +27,7 @@ const requireContributor = (
 
 /**
  * @swagger
- * /contributor/stats:
+ * /api/contributor/stats:
  *   get:
  *     summary: Get contributor dashboard statistics
  *     tags: [Contributor]
@@ -80,7 +80,7 @@ router.get(
 
 /**
  * @swagger
- * /contributor/places:
+ * /api/contributor/places:
  *   get:
  *     summary: Get places created by the contributor
  *     tags: [Contributor]
@@ -221,7 +221,7 @@ router.get(
 
 /**
  * @swagger
- * /contributor/places:
+ * /api/contributor/places:
  *   post:
  *     summary: Create a new place (contributor submission)
  *     tags: [Contributor]
@@ -302,7 +302,7 @@ router.post(
         .replace(/[^a-z0-9\s-]/g, "")
         .replace(/\s+/g, "-")
         .replace(/-+/g, "-")
-        .trim();
+        .replace(/^-|-$/g, "");
 
       // Check for slug uniqueness
       let slug = baseSlug;
@@ -320,7 +320,7 @@ router.post(
         streetAddress: streetAddress || null,
         ward,
         district: district || null,
-        provinceCity: provinceCity || "Đà Nẵng",
+        provinceCity: provinceCity || "TP. Hồ Chí Minh",
         locationDescription: locationDescription || null,
         coverImageUrl: coverImageUrl || null,
         latitude: latitude ? parseFloat(latitude) : null,
@@ -330,7 +330,10 @@ router.post(
         contactInfo: contactInfo || null,
         tipsNotes: tipsNotes || null,
         isFeatured: false,
-        isActive: false, // Not active until approved
+        // Visibility is decided by `status` (PENDING stays hidden until an admin
+        // approves it); isActive is the admin's soft-delete switch. Creating it
+        // inactive meant approved contributor places never appeared publicly.
+        isActive: true,
         status: "PENDING",
         createdById: userId,
       };
@@ -374,7 +377,7 @@ router.post(
 
 /**
  * @swagger
- * /contributor/places/{id}:
+ * /api/contributor/places/{id}:
  *   put:
  *     summary: Update contributor's own place (only if pending or rejected)
  *     tags: [Contributor]
@@ -493,7 +496,7 @@ router.put(
 
 /**
  * @swagger
- * /contributor/places/{id}:
+ * /api/contributor/places/{id}:
  *   delete:
  *     summary: Delete contributor's own place (only if pending or rejected)
  *     tags: [Contributor]

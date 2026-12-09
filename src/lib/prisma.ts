@@ -1,5 +1,6 @@
 import { PrismaClient } from "../generated/prisma/client.js"
 import { PrismaPg } from "@prisma/adapter-pg";
+import { logger, sqlLoggingEnabled } from "./logger.js";
 
 if (process.env.NODE_ENV !== "production") {
   try {
@@ -24,4 +25,14 @@ const adapter = new PrismaPg({
   idleTimeoutMillis: 10_000,
 });
 
-export const prisma = new PrismaClient({ adapter });
+// Queries are emitted as events so LOG_SQL=true can print them with their duration.
+export const prisma = new PrismaClient({
+  adapter,
+  log: [{ emit: "event", level: "query" }],
+});
+
+if (sqlLoggingEnabled()) {
+  prisma.$on("query", (event) => {
+    logger.debug(`SQL ${event.duration}ms ${event.query}`, { params: event.params });
+  });
+}
