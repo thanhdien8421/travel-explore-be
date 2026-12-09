@@ -236,8 +236,20 @@ export const createPlace = async (data: CreatePlaceInput) => {
         categoryIds = [],
         createdById,
         isAdmin = false,
-        ...restOfData
     } = data;
+
+    // Only these fields come from the request; everything else (status,
+    // isActive, rating, summary, ...) is decided here, never by the client.
+    // Featuring a place is an admin decision.
+    const editableFields = {
+        description: data.description ?? null,
+        coverImageUrl: data.coverImageUrl || null,
+        openingHours: data.openingHours ?? null,
+        priceInfo: data.priceInfo ?? null,
+        contactInfo: data.contactInfo ?? null,
+        tipsNotes: data.tipsNotes ?? null,
+        isFeatured: isAdmin ? Boolean(data.isFeatured) : false,
+    };
 
     const slug = generateSlug(name);
 
@@ -285,7 +297,7 @@ export const createPlace = async (data: CreatePlaceInput) => {
 
     const newPlace = await prisma.place.create({
         data: {
-            ...restOfData,
+            ...editableFields,
             name: name.trim(),
             slug,
             streetAddress: streetAddress || null,
