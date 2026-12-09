@@ -71,6 +71,7 @@ There are no migrations or seed scripts in this repo: it runs against the existi
 | `GEMINI_API_KEY` | no | Enables admin "generate AI summary". Without it that endpoint returns 503. |
 | `GEMINI_MODEL` | no | Defaults to `gemini-2.5-flash` |
 | `PG_POOL_MAX` | no | Max DB connections per serverless instance (default 5) |
+| `PG_IDLE_TIMEOUT_MS` | no | How long an idle DB connection is kept (default 10 s in production, 5 min locally, since reconnecting to a far-away database costs 1-2 s) |
 | `AI_SERVER_URL` | no | URL of the `ai-server/` semantic search service. Without it `/api/places/search-ai` falls back to keyword search. |
 | `PORT` | no | Local only (default 8000). Do not set on Vercel. |
 | `LOG_LEVEL` | no | `debug`, `info`, `warn`, `error` (default `debug` locally, `info` in production) |

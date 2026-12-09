@@ -19,10 +19,14 @@ if (!connectionString) {
 
 // Each serverless instance gets its own pool; keep it small so concurrent
 // instances do not exhaust the Supabase connection limit.
+// Opening a connection to a far-away database (e.g. a local server in Vietnam
+// talking to us-east-1) costs 1-2 s, so locally idle connections are kept for
+// 5 minutes instead of 10 s. Override with PG_IDLE_TIMEOUT_MS.
 const adapter = new PrismaPg({
   connectionString,
   max: Number(process.env.PG_POOL_MAX) || 5,
-  idleTimeoutMillis: 10_000,
+  idleTimeoutMillis:
+    Number(process.env.PG_IDLE_TIMEOUT_MS) || (process.env.NODE_ENV === "production" ? 10_000 : 300_000),
 });
 
 // Queries are emitted as events so LOG_SQL=true can print them with their duration.
