@@ -186,6 +186,12 @@ export const searchPlaces = async (options: SearchOptions): Promise<SearchRespon
         },
       },
     ];
+    // Slugs are diacritic-free ("cho-ben-thanh"), so "ben thanh" still finds
+    // "Chợ Bến Thành" when the visitor types without Vietnamese accents.
+    const slugQuery = removeDiacritics(q).toLowerCase().trim().replace(/\s+/g, "-");
+    if (slugQuery) {
+      where.OR.push({ slug: { contains: slugQuery } });
+    }
   }
 
   // Filter by ward (primary filter)

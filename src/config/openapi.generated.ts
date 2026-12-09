@@ -624,10 +624,10 @@ export const openapiSpec: Record<string, unknown> = {
     }
   },
   "paths": {
-    "/api/admin/places/stats": {
+    "/api/admin/bookings": {
       "get": {
-        "summary": "Get places statistics (Admin only)",
-        "description": "Get statistics for dashboard (total, average rating, featured count)",
+        "summary": "Get all bookings (Admin only)",
+        "description": "Get all bookings in the system with filtering and pagination",
         "tags": [
           "Admin"
         ],
@@ -639,43 +639,376 @@ export const openapiSpec: Record<string, unknown> = {
         "parameters": [
           {
             "in": "query",
-            "name": "search",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "CONFIRMED",
+                "CANCELLED"
+              ]
+            },
+            "description": "Filter by booking status"
+          },
+          {
+            "in": "query",
+            "name": "placeId",
             "schema": {
               "type": "string"
             },
-            "description": "Search by name or description (optional)"
+            "description": "Filter by place ID"
+          },
+          {
+            "in": "query",
+            "name": "sortBy",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "date",
+                "createdAt"
+              ]
+            },
+            "description": "Sort by field"
+          },
+          {
+            "in": "query",
+            "name": "sortOrder",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "description": "Sort order"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "default": 20
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Statistics data",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "totalLocations": {
-                      "type": "number"
-                    },
-                    "averageRating": {
-                      "type": "number"
-                    },
-                    "highQualityLocations": {
-                      "type": "number"
-                    },
-                    "ratedCount": {
-                      "type": "number"
-                    }
+            "description": "List of all bookings"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/admin/bookings/{id}/cancel": {
+      "patch": {
+        "summary": "Cancel a booking (Admin)",
+        "description": "Admin can cancel a booking",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Booking ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Booking cancelled successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Booking not found"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/admin/bookings/{id}/confirm": {
+      "patch": {
+        "summary": "Confirm a booking (Admin)",
+        "description": "Admin can confirm a pending booking",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Booking ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Booking confirmed successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Booking not found"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/admin/partners": {
+      "get": {
+        "summary": "Get all partner leads (Admin only)",
+        "description": "Get all registered partner leads with pagination",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sortBy",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "businessName",
+                "createdAt"
+              ]
+            },
+            "description": "Sort by field"
+          },
+          {
+            "in": "query",
+            "name": "sortOrder",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "description": "Sort order"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "default": 20
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of partner leads"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/admin/partners/{id}": {
+      "get": {
+        "summary": "Get a partner lead by ID (Admin)",
+        "description": "Get details of a specific partner lead",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Partner lead ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Partner lead details"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Partner lead not found"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a partner lead (Admin)",
+        "description": "Remove a partner lead from the system",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Partner lead ID"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Partner lead deleted successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Partner lead not found"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/admin/partners/{leadId}/create-account": {
+      "post": {
+        "summary": "Create partner account from lead (Admin only)",
+        "description": "Convert a partner lead into a full partner account",
+        "tags": [
+          "Admin - Users"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "leadId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Partner Lead ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "password"
+                ],
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 6,
+                    "description": "Password for the new account"
                   }
                 }
               }
             }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Partner account created successfully"
+          },
+          "400": {
+            "description": "Missing password or user already exists"
           },
           "401": {
-            "description": "Unauthorized - Missing or invalid token"
+            "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - User is not an admin"
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Partner lead not found"
           },
           "500": {
             "description": "Server error"
@@ -1050,48 +1383,6 @@ export const openapiSpec: Record<string, unknown> = {
         }
       }
     },
-    "/api/admin/places/{id}/restore": {
-      "patch": {
-        "summary": "Restore a soft-deleted place (Admin)",
-        "description": "Reactivate a place that was soft-deleted",
-        "tags": [
-          "Admin"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Place ID (UUID)"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Place restored successfully"
-          },
-          "401": {
-            "description": "Unauthorized - Missing or invalid token"
-          },
-          "403": {
-            "description": "Forbidden - User is not an admin"
-          },
-          "404": {
-            "description": "Place not found"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
     "/api/admin/places/{id}/approve": {
       "patch": {
         "summary": "Approve a pending place (Admin)",
@@ -1176,6 +1467,48 @@ export const openapiSpec: Record<string, unknown> = {
         }
       }
     },
+    "/api/admin/places/{id}/restore": {
+      "patch": {
+        "summary": "Restore a soft-deleted place (Admin)",
+        "description": "Reactivate a place that was soft-deleted",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Place ID (UUID)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Place restored successfully"
+          },
+          "401": {
+            "description": "Unauthorized - Missing or invalid token"
+          },
+          "403": {
+            "description": "Forbidden - User is not an admin"
+          },
+          "404": {
+            "description": "Place not found"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
     "/api/admin/places/{id}/summary": {
       "post": {
         "summary": "Generate AI summary for a place (Admin)",
@@ -1226,6 +1559,544 @@ export const openapiSpec: Record<string, unknown> = {
           },
           "404": {
             "description": "Place not found"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/admin/places/stats": {
+      "get": {
+        "summary": "Get places statistics (Admin only)",
+        "description": "Get statistics for dashboard (total, average rating, featured count)",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search by name or description (optional)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Statistics data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "totalLocations": {
+                      "type": "number"
+                    },
+                    "averageRating": {
+                      "type": "number"
+                    },
+                    "highQualityLocations": {
+                      "type": "number"
+                    },
+                    "ratedCount": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Missing or invalid token"
+          },
+          "403": {
+            "description": "Forbidden - User is not an admin"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/admin/users": {
+      "get": {
+        "summary": "Get all users (Admin only)",
+        "description": "Get all users with filtering and pagination",
+        "tags": [
+          "Admin - Users"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search by name or email"
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ADMIN",
+                "USER",
+                "PARTNER",
+                "CONTRIBUTOR"
+              ]
+            },
+            "description": "Filter by role"
+          },
+          {
+            "in": "query",
+            "name": "isActive",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Filter by active status (true/false)"
+          },
+          {
+            "in": "query",
+            "name": "sortBy",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fullName",
+                "email",
+                "createdAt",
+                "role"
+              ]
+            },
+            "description": "Sort by field"
+          },
+          {
+            "in": "query",
+            "name": "sortOrder",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "description": "Sort order"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "default": 20
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of users"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a new user (Admin only)",
+        "description": "Admin can create users with any role",
+        "tags": [
+          "Admin - Users"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "password",
+                  "fullName",
+                  "role"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 6
+                  },
+                  "fullName": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "ADMIN",
+                      "USER",
+                      "PARTNER",
+                      "CONTRIBUTOR"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User created successfully"
+          },
+          "400": {
+            "description": "Missing required fields or user already exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{id}": {
+      "get": {
+        "summary": "Get user by ID (Admin only)",
+        "description": "Get a specific user's details",
+        "tags": [
+          "Admin - Users"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "User ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User details"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "User not found"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a user (Admin only)",
+        "description": "Soft delete (default) or hard delete a user account",
+        "tags": [
+          "Admin - Users"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "User ID"
+          },
+          {
+            "in": "query",
+            "name": "permanent",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "If true, permanently delete user (hard delete)"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "User deleted successfully"
+          },
+          "400": {
+            "description": "Cannot delete yourself"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "User not found"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{id}/restore": {
+      "patch": {
+        "summary": "Restore a soft-deleted user (Admin only)",
+        "description": "Reactivate a user that was soft-deleted",
+        "tags": [
+          "Admin - Users"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "User ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User restored successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "User not found"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{id}/role": {
+      "patch": {
+        "summary": "Update user role (Admin only)",
+        "description": "Change a user's role",
+        "tags": [
+          "Admin - Users"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "User ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "role"
+                ],
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "ADMIN",
+                      "USER",
+                      "PARTNER",
+                      "CONTRIBUTOR"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Role updated successfully"
+          },
+          "400": {
+            "description": "Invalid role"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "User not found"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/admin/users/stats": {
+      "get": {
+        "summary": "Get user statistics (Admin only)",
+        "description": "Get count of users by role",
+        "tags": [
+          "Admin - Users"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User statistics"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "summary": "Login user",
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "user@example.com"
+                  },
+                  "password": {
+                    "type": "string",
+                    "example": "password123"
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "fullName": {
+                          "type": "string"
+                        },
+                        "role": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    },
+                    "token": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid credentials"
           },
           "500": {
             "description": "Server error"
@@ -1308,83 +2179,6 @@ export const openapiSpec: Record<string, unknown> = {
           },
           "400": {
             "description": "Validation error or user already exists"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/auth/login": {
-      "post": {
-        "summary": "Login user",
-        "tags": [
-          "Authentication"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "email": {
-                    "type": "string",
-                    "format": "email",
-                    "example": "user@example.com"
-                  },
-                  "password": {
-                    "type": "string",
-                    "example": "password123"
-                  }
-                },
-                "required": [
-                  "email",
-                  "password"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Login successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "user": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "email": {
-                          "type": "string"
-                        },
-                        "fullName": {
-                          "type": "string"
-                        },
-                        "role": {
-                          "type": "string"
-                        },
-                        "createdAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        }
-                      }
-                    },
-                    "token": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid credentials"
           },
           "500": {
             "description": "Server error"
@@ -1578,181 +2372,6 @@ export const openapiSpec: Record<string, unknown> = {
         }
       }
     },
-    "/api/admin/bookings": {
-      "get": {
-        "summary": "Get all bookings (Admin only)",
-        "description": "Get all bookings in the system with filtering and pagination",
-        "tags": [
-          "Admin"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "PENDING",
-                "CONFIRMED",
-                "CANCELLED"
-              ]
-            },
-            "description": "Filter by booking status"
-          },
-          {
-            "in": "query",
-            "name": "placeId",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Filter by place ID"
-          },
-          {
-            "in": "query",
-            "name": "sortBy",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "date",
-                "createdAt"
-              ]
-            },
-            "description": "Sort by field"
-          },
-          {
-            "in": "query",
-            "name": "sortOrder",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "asc",
-                "desc"
-              ]
-            },
-            "description": "Sort order"
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "default": 20
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "default": 1
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List of all bookings"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/admin/bookings/{id}/confirm": {
-      "patch": {
-        "summary": "Confirm a booking (Admin)",
-        "description": "Admin can confirm a pending booking",
-        "tags": [
-          "Admin"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Booking ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Booking confirmed successfully"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Booking not found"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/admin/bookings/{id}/cancel": {
-      "patch": {
-        "summary": "Cancel a booking (Admin)",
-        "description": "Admin can cancel a booking",
-        "tags": [
-          "Admin"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Booking ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Booking cancelled successfully"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Booking not found"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
     "/api/categories": {
       "get": {
         "summary": "Get all categories",
@@ -1796,11 +2415,363 @@ export const openapiSpec: Record<string, unknown> = {
         }
       }
     },
-    "/contributor/stats": {
-      "get": {
-        "summary": "Get contributor dashboard statistics",
+    "/api/me/visits": {
+      "post": {
+        "summary": "Mark a place as visited",
         "tags": [
-          "Contributor"
+          "Visits"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "placeId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "ID of the place to mark as visited",
+                    "example": "123e4567-e89b-12d3-a456-426614174000"
+                  }
+                },
+                "required": [
+                  "placeId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Place marked as visited successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "success"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error (placeId required)"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      },
+      "get": {
+        "summary": "Get user's visit history",
+        "tags": [
+          "Visits"
+        ],
+        "responses": {
+          "200": {
+            "description": "List of visited places",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "place": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "coverImageUrl": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      },
+                      "visitedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/me/visits/{placeId}": {
+      "delete": {
+        "summary": "Remove a place from visit history",
+        "tags": [
+          "Visits"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "placeId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Visit removed successfully"
+          },
+          "404": {
+            "description": "Visit not found"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/partner/bookings": {
+      "get": {
+        "summary": "Get bookings for partner's places",
+        "description": "Get all bookings for places owned by the partner",
+        "tags": [
+          "Partner"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "CONFIRMED",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "placeId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sortBy",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "bookingDate",
+                "createdAt"
+              ]
+            },
+            "default": "createdAt"
+          },
+          {
+            "in": "query",
+            "name": "sortOrder",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "default": "desc"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            },
+            "default": 1
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer"
+            },
+            "default": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of bookings"
+          }
+        }
+      }
+    },
+    "/api/partner/bookings/{id}/status": {
+      "patch": {
+        "summary": "Update booking status",
+        "description": "Partner can confirm or cancel bookings for their places",
+        "tags": [
+          "Partner"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "CONFIRMED",
+                      "CANCELLED"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Booking status updated"
+          },
+          "403": {
+            "description": "Not authorized to update this booking"
+          },
+          "404": {
+            "description": "Booking not found"
+          }
+        }
+      }
+    },
+    "/api/partner/places": {
+      "get": {
+        "summary": "Get partner's places",
+        "description": "Get all places created by the partner",
+        "tags": [
+          "Partner"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED"
+              ]
+            },
+            "description": "Filter by place status"
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search by name"
+          },
+          {
+            "in": "query",
+            "name": "sortBy",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "createdAt"
+              ]
+            },
+            "default": "createdAt"
+          },
+          {
+            "in": "query",
+            "name": "sortOrder",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "default": "desc"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            },
+            "default": 1
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer"
+            },
+            "default": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of partner's places"
+          }
+        }
+      }
+    },
+    "/api/partner/stats": {
+      "get": {
+        "summary": "Get partner dashboard statistics",
+        "description": "Get statistics for partner's places and bookings",
+        "tags": [
+          "Partner"
         ],
         "security": [
           {
@@ -1809,7 +2780,586 @@ export const openapiSpec: Record<string, unknown> = {
         ],
         "responses": {
           "200": {
-            "description": "Contributor statistics"
+            "description": "Partner statistics"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - Partner access required"
+          }
+        }
+      }
+    },
+    "/api/partners/register": {
+      "post": {
+        "summary": "Register as a partner (Public)",
+        "description": "Business owners can register interest in partnering with Travel Explore",
+        "tags": [
+          "Partners"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "businessName",
+                  "contactName",
+                  "phone",
+                  "email"
+                ],
+                "properties": {
+                  "businessName": {
+                    "type": "string",
+                    "description": "Name of the business/location"
+                  },
+                  "contactName": {
+                    "type": "string",
+                    "description": "Contact person name"
+                  },
+                  "phone": {
+                    "type": "string",
+                    "description": "Contact phone number"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "description": "Contact email address"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Partner registration successful"
+          },
+          "400": {
+            "description": "Missing required fields or invalid format"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/places": {
+      "get": {
+        "summary": "Get list of places with search and filter",
+        "description": "Get places with support for search, filtering by category/ward, and pagination",
+        "tags": [
+          "Places"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search keyword (searches in name, description, and full address)",
+            "example": "chùa"
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filter by category (comma-separated slugs)",
+            "example": "di-tich-lich-su,bao-tang-trien-lam"
+          },
+          {
+            "in": "query",
+            "name": "ward",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filter by ward (phường/xã)",
+            "example": "Phường Bến Thành"
+          },
+          {
+            "in": "query",
+            "name": "district",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filter by district (backward compatibility)",
+            "example": "Quận 1"
+          },
+          {
+            "in": "query",
+            "name": "sortBy",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name_asc",
+                "name_desc",
+                "rating_asc",
+                "rating_desc"
+              ]
+            },
+            "description": "Sort results",
+            "example": "rating_desc"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            },
+            "description": "Maximum number of places to return"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            },
+            "description": "Page number for pagination"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of places with pagination info",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "totalItems": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        },
+                        "currentPage": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/places/{placeId}/reviews": {
+      "post": {
+        "summary": "Create a review for a place",
+        "tags": [
+          "Reviews"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "placeId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Place ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rating": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5,
+                    "description": "Rating from 1 to 5",
+                    "example": 5
+                  },
+                  "comment": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Review comment",
+                    "example": "Tuyệt vời! Nơi này quá đáng để ghé thăm"
+                  }
+                },
+                "required": [
+                  "rating"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Review created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Review"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/places/{slug}": {
+      "get": {
+        "summary": "Get place details by slug",
+        "description": "Retrieve detailed information about a specific place",
+        "tags": [
+          "Places"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Place slug (URL-friendly identifier)",
+            "example": "cho-ben-thanh"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Place details"
+          },
+          "404": {
+            "description": "Place not found"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/places/{slug}/summary": {
+      "get": {
+        "summary": "Get AI-generated summary for a place",
+        "description": "Retrieve the AI-generated summary based on user reviews (lazy load endpoint)",
+        "tags": [
+          "Places"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Place slug"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Place summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Place not found"
+          }
+        }
+      }
+    },
+    "/api/places/search-ai": {
+      "get": {
+        "summary": "AI-powered natural language search for places",
+        "description": "Search places using natural language queries with AI embeddings",
+        "tags": [
+          "Places"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Natural language search query",
+            "example": "quiet cafe to work"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "default": 3
+            },
+            "description": "Maximum number of places to return"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of matching places",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "pagination": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/places/submit": {
+      "post": {
+        "summary": "Submit a new place (Authenticated users only)",
+        "description": "Users can submit new places for review. Submitted places will have PENDING status and need admin approval.",
+        "tags": [
+          "Places"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "ward"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Place name"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Place description"
+                  },
+                  "streetAddress": {
+                    "type": "string",
+                    "description": "Street address"
+                  },
+                  "ward": {
+                    "type": "string",
+                    "description": "Ward/phường name"
+                  },
+                  "district": {
+                    "type": "string",
+                    "description": "District/quận name"
+                  },
+                  "provinceCity": {
+                    "type": "string",
+                    "description": "Province/city name"
+                  },
+                  "locationDescription": {
+                    "type": "string",
+                    "description": "Additional location description"
+                  },
+                  "latitude": {
+                    "type": "number",
+                    "description": "Latitude coordinate"
+                  },
+                  "longitude": {
+                    "type": "number",
+                    "description": "Longitude coordinate"
+                  },
+                  "coverImageUrl": {
+                    "type": "string",
+                    "description": "Cover image URL"
+                  },
+                  "openingHours": {
+                    "type": "string",
+                    "description": "Opening hours"
+                  },
+                  "priceInfo": {
+                    "type": "string",
+                    "description": "Price information"
+                  },
+                  "contactInfo": {
+                    "type": "string",
+                    "description": "Contact information"
+                  },
+                  "tipsNotes": {
+                    "type": "string",
+                    "description": "Tips and notes"
+                  },
+                  "categoryIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Array of category IDs"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Place submitted successfully (pending approval)"
+          },
+          "400": {
+            "description": "Missing required fields"
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/upload/signed-url": {
+      "post": {
+        "summary": "Get signed upload URL for image",
+        "description": "Generate a signed URL for uploading an image to Supabase Storage",
+        "tags": [
+          "Upload"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fileName": {
+                    "type": "string",
+                    "description": "File name for the image (e.g., \"slug-name.jpg\")"
+                  }
+                },
+                "required": [
+                  "fileName"
+                ]
+              },
+              "example": {
+                "fileName": "dinh-doc-lap.jpg"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed URL generated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "signedUrl": {
+                      "type": "string",
+                      "description": "Signed URL for uploading"
+                    },
+                    "fileName": {
+                      "type": "string",
+                      "description": "The file name"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing fileName"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/wards": {
+      "get": {
+        "summary": "Get all unique wards",
+        "description": "Retrieve a list of all unique wards/sub-districts from places for filtering",
+        "tags": [
+          "Wards"
+        ],
+        "responses": {
+          "200": {
+            "description": "List of wards",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error"
           }
         }
       }
@@ -1983,12 +3533,11 @@ export const openapiSpec: Record<string, unknown> = {
         }
       }
     },
-    "/api/partner/stats": {
+    "/contributor/stats": {
       "get": {
-        "summary": "Get partner dashboard statistics",
-        "description": "Get statistics for partner's places and bookings",
+        "summary": "Get contributor dashboard statistics",
         "tags": [
-          "Partner"
+          "Contributor"
         ],
         "security": [
           {
@@ -1997,1556 +3546,7 @@ export const openapiSpec: Record<string, unknown> = {
         ],
         "responses": {
           "200": {
-            "description": "Partner statistics"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden - Partner access required"
-          }
-        }
-      }
-    },
-    "/api/partner/places": {
-      "get": {
-        "summary": "Get partner's places",
-        "description": "Get all places created by the partner",
-        "tags": [
-          "Partner"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "PENDING",
-                "APPROVED",
-                "REJECTED"
-              ]
-            },
-            "description": "Filter by place status"
-          },
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Search by name"
-          },
-          {
-            "in": "query",
-            "name": "sortBy",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "name",
-                "createdAt"
-              ]
-            },
-            "default": "createdAt"
-          },
-          {
-            "in": "query",
-            "name": "sortOrder",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "asc",
-                "desc"
-              ]
-            },
-            "default": "desc"
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer"
-            },
-            "default": 1
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer"
-            },
-            "default": 10
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List of partner's places"
-          }
-        }
-      }
-    },
-    "/api/partner/bookings": {
-      "get": {
-        "summary": "Get bookings for partner's places",
-        "description": "Get all bookings for places owned by the partner",
-        "tags": [
-          "Partner"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "PENDING",
-                "CONFIRMED",
-                "CANCELLED"
-              ]
-            }
-          },
-          {
-            "in": "query",
-            "name": "placeId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "sortBy",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "bookingDate",
-                "createdAt"
-              ]
-            },
-            "default": "createdAt"
-          },
-          {
-            "in": "query",
-            "name": "sortOrder",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "asc",
-                "desc"
-              ]
-            },
-            "default": "desc"
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer"
-            },
-            "default": 1
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer"
-            },
-            "default": 10
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List of bookings"
-          }
-        }
-      }
-    },
-    "/api/partner/bookings/{id}/status": {
-      "patch": {
-        "summary": "Update booking status",
-        "description": "Partner can confirm or cancel bookings for their places",
-        "tags": [
-          "Partner"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "status"
-                ],
-                "properties": {
-                  "status": {
-                    "type": "string",
-                    "enum": [
-                      "CONFIRMED",
-                      "CANCELLED"
-                    ]
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Booking status updated"
-          },
-          "403": {
-            "description": "Not authorized to update this booking"
-          },
-          "404": {
-            "description": "Booking not found"
-          }
-        }
-      }
-    },
-    "/api/partners/register": {
-      "post": {
-        "summary": "Register as a partner (Public)",
-        "description": "Business owners can register interest in partnering with Travel Explore",
-        "tags": [
-          "Partners"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "businessName",
-                  "contactName",
-                  "phone",
-                  "email"
-                ],
-                "properties": {
-                  "businessName": {
-                    "type": "string",
-                    "description": "Name of the business/location"
-                  },
-                  "contactName": {
-                    "type": "string",
-                    "description": "Contact person name"
-                  },
-                  "phone": {
-                    "type": "string",
-                    "description": "Contact phone number"
-                  },
-                  "email": {
-                    "type": "string",
-                    "format": "email",
-                    "description": "Contact email address"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Partner registration successful"
-          },
-          "400": {
-            "description": "Missing required fields or invalid format"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/admin/partners": {
-      "get": {
-        "summary": "Get all partner leads (Admin only)",
-        "description": "Get all registered partner leads with pagination",
-        "tags": [
-          "Admin"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "sortBy",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "businessName",
-                "createdAt"
-              ]
-            },
-            "description": "Sort by field"
-          },
-          {
-            "in": "query",
-            "name": "sortOrder",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "asc",
-                "desc"
-              ]
-            },
-            "description": "Sort order"
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "default": 20
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "default": 1
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List of partner leads"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/admin/partners/{id}": {
-      "get": {
-        "summary": "Get a partner lead by ID (Admin)",
-        "description": "Get details of a specific partner lead",
-        "tags": [
-          "Admin"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Partner lead ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Partner lead details"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Partner lead not found"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete a partner lead (Admin)",
-        "description": "Remove a partner lead from the system",
-        "tags": [
-          "Admin"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Partner lead ID"
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Partner lead deleted successfully"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Partner lead not found"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/places": {
-      "get": {
-        "summary": "Get list of places with search and filter",
-        "description": "Get places with support for search, filtering by category/ward, and pagination",
-        "tags": [
-          "Places"
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "q",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Search keyword (searches in name, description, and full address)",
-            "example": "chùa"
-          },
-          {
-            "in": "query",
-            "name": "category",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Filter by category (comma-separated slugs)",
-            "example": "di-tich-lich-su,bao-tang-trien-lam"
-          },
-          {
-            "in": "query",
-            "name": "ward",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Filter by ward (phường/xã)",
-            "example": "Phường Bến Thành"
-          },
-          {
-            "in": "query",
-            "name": "district",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Filter by district (backward compatibility)",
-            "example": "Quận 1"
-          },
-          {
-            "in": "query",
-            "name": "sortBy",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "name_asc",
-                "name_desc",
-                "rating_asc",
-                "rating_desc"
-              ]
-            },
-            "description": "Sort results",
-            "example": "rating_desc"
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "default": 10
-            },
-            "description": "Maximum number of places to return"
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "default": 1
-            },
-            "description": "Page number for pagination"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List of places with pagination info",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    },
-                    "pagination": {
-                      "type": "object",
-                      "properties": {
-                        "totalItems": {
-                          "type": "integer"
-                        },
-                        "totalPages": {
-                          "type": "integer"
-                        },
-                        "currentPage": {
-                          "type": "integer"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/places/search-ai": {
-      "get": {
-        "summary": "AI-powered natural language search for places",
-        "description": "Search places using natural language queries with AI embeddings",
-        "tags": [
-          "Places"
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Natural language search query",
-            "example": "quiet cafe to work"
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "default": 3
-            },
-            "description": "Maximum number of places to return"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List of matching places",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    },
-                    "pagination": {
-                      "type": "object"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/places/{slug}": {
-      "get": {
-        "summary": "Get place details by slug",
-        "description": "Retrieve detailed information about a specific place",
-        "tags": [
-          "Places"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Place slug (URL-friendly identifier)",
-            "example": "cho-ben-thanh"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Place details"
-          },
-          "404": {
-            "description": "Place not found"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/places/{slug}/summary": {
-      "get": {
-        "summary": "Get AI-generated summary for a place",
-        "description": "Retrieve the AI-generated summary based on user reviews (lazy load endpoint)",
-        "tags": [
-          "Places"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Place slug"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Place summary",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "summary": {
-                      "type": "string",
-                      "nullable": true
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Place not found"
-          }
-        }
-      }
-    },
-    "/api/places/submit": {
-      "post": {
-        "summary": "Submit a new place (Authenticated users only)",
-        "description": "Users can submit new places for review. Submitted places will have PENDING status and need admin approval.",
-        "tags": [
-          "Places"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "name",
-                  "ward"
-                ],
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "description": "Place name"
-                  },
-                  "description": {
-                    "type": "string",
-                    "description": "Place description"
-                  },
-                  "streetAddress": {
-                    "type": "string",
-                    "description": "Street address"
-                  },
-                  "ward": {
-                    "type": "string",
-                    "description": "Ward/phường name"
-                  },
-                  "district": {
-                    "type": "string",
-                    "description": "District/quận name"
-                  },
-                  "provinceCity": {
-                    "type": "string",
-                    "description": "Province/city name"
-                  },
-                  "locationDescription": {
-                    "type": "string",
-                    "description": "Additional location description"
-                  },
-                  "latitude": {
-                    "type": "number",
-                    "description": "Latitude coordinate"
-                  },
-                  "longitude": {
-                    "type": "number",
-                    "description": "Longitude coordinate"
-                  },
-                  "coverImageUrl": {
-                    "type": "string",
-                    "description": "Cover image URL"
-                  },
-                  "openingHours": {
-                    "type": "string",
-                    "description": "Opening hours"
-                  },
-                  "priceInfo": {
-                    "type": "string",
-                    "description": "Price information"
-                  },
-                  "contactInfo": {
-                    "type": "string",
-                    "description": "Contact information"
-                  },
-                  "tipsNotes": {
-                    "type": "string",
-                    "description": "Tips and notes"
-                  },
-                  "categoryIds": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Array of category IDs"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Place submitted successfully (pending approval)"
-          },
-          "400": {
-            "description": "Missing required fields"
-          },
-          "401": {
-            "description": "Unauthorized - Authentication required"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/places/{placeId}/reviews": {
-      "post": {
-        "summary": "Create a review for a place",
-        "tags": [
-          "Reviews"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "placeId",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "Place ID"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "rating": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 5,
-                    "description": "Rating from 1 to 5",
-                    "example": 5
-                  },
-                  "comment": {
-                    "type": "string",
-                    "nullable": true,
-                    "description": "Review comment",
-                    "example": "Tuyệt vời! Nơi này quá đáng để ghé thăm"
-                  }
-                },
-                "required": [
-                  "rating"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Review created successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Review"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/upload/signed-url": {
-      "post": {
-        "summary": "Get signed upload URL for image",
-        "description": "Generate a signed URL for uploading an image to Supabase Storage",
-        "tags": [
-          "Upload"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "fileName": {
-                    "type": "string",
-                    "description": "File name for the image (e.g., \"slug-name.jpg\")"
-                  }
-                },
-                "required": [
-                  "fileName"
-                ]
-              },
-              "example": {
-                "fileName": "dinh-doc-lap.jpg"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Signed URL generated successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "signedUrl": {
-                      "type": "string",
-                      "description": "Signed URL for uploading"
-                    },
-                    "fileName": {
-                      "type": "string",
-                      "description": "The file name"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Missing fileName"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/admin/users": {
-      "get": {
-        "summary": "Get all users (Admin only)",
-        "description": "Get all users with filtering and pagination",
-        "tags": [
-          "Admin - Users"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Search by name or email"
-          },
-          {
-            "in": "query",
-            "name": "role",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "ADMIN",
-                "USER",
-                "PARTNER",
-                "CONTRIBUTOR"
-              ]
-            },
-            "description": "Filter by role"
-          },
-          {
-            "in": "query",
-            "name": "isActive",
-            "schema": {
-              "type": "boolean"
-            },
-            "description": "Filter by active status (true/false)"
-          },
-          {
-            "in": "query",
-            "name": "sortBy",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "fullName",
-                "email",
-                "createdAt",
-                "role"
-              ]
-            },
-            "description": "Sort by field"
-          },
-          {
-            "in": "query",
-            "name": "sortOrder",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "asc",
-                "desc"
-              ]
-            },
-            "description": "Sort order"
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "default": 20
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "default": 1
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List of users"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      },
-      "post": {
-        "summary": "Create a new user (Admin only)",
-        "description": "Admin can create users with any role",
-        "tags": [
-          "Admin - Users"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "email",
-                  "password",
-                  "fullName",
-                  "role"
-                ],
-                "properties": {
-                  "email": {
-                    "type": "string",
-                    "format": "email"
-                  },
-                  "password": {
-                    "type": "string",
-                    "minLength": 6
-                  },
-                  "fullName": {
-                    "type": "string"
-                  },
-                  "role": {
-                    "type": "string",
-                    "enum": [
-                      "ADMIN",
-                      "USER",
-                      "PARTNER",
-                      "CONTRIBUTOR"
-                    ]
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "User created successfully"
-          },
-          "400": {
-            "description": "Missing required fields or user already exists"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/admin/users/stats": {
-      "get": {
-        "summary": "Get user statistics (Admin only)",
-        "description": "Get count of users by role",
-        "tags": [
-          "Admin - Users"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "User statistics"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/admin/users/{id}": {
-      "get": {
-        "summary": "Get user by ID (Admin only)",
-        "description": "Get a specific user's details",
-        "tags": [
-          "Admin - Users"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "User ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "User details"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "User not found"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete a user (Admin only)",
-        "description": "Soft delete (default) or hard delete a user account",
-        "tags": [
-          "Admin - Users"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "User ID"
-          },
-          {
-            "in": "query",
-            "name": "permanent",
-            "schema": {
-              "type": "boolean",
-              "default": false
-            },
-            "description": "If true, permanently delete user (hard delete)"
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "User deleted successfully"
-          },
-          "400": {
-            "description": "Cannot delete yourself"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "User not found"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/admin/users/{id}/role": {
-      "patch": {
-        "summary": "Update user role (Admin only)",
-        "description": "Change a user's role",
-        "tags": [
-          "Admin - Users"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "User ID"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "role"
-                ],
-                "properties": {
-                  "role": {
-                    "type": "string",
-                    "enum": [
-                      "ADMIN",
-                      "USER",
-                      "PARTNER",
-                      "CONTRIBUTOR"
-                    ]
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Role updated successfully"
-          },
-          "400": {
-            "description": "Invalid role"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "User not found"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/admin/partners/{leadId}/create-account": {
-      "post": {
-        "summary": "Create partner account from lead (Admin only)",
-        "description": "Convert a partner lead into a full partner account",
-        "tags": [
-          "Admin - Users"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "leadId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Partner Lead ID"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "password"
-                ],
-                "properties": {
-                  "password": {
-                    "type": "string",
-                    "minLength": 6,
-                    "description": "Password for the new account"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Partner account created successfully"
-          },
-          "400": {
-            "description": "Missing password or user already exists"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Partner lead not found"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/admin/users/{id}/restore": {
-      "patch": {
-        "summary": "Restore a soft-deleted user (Admin only)",
-        "description": "Reactivate a user that was soft-deleted",
-        "tags": [
-          "Admin - Users"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "User ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "User restored successfully"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "User not found"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/me/visits": {
-      "post": {
-        "summary": "Mark a place as visited",
-        "tags": [
-          "Visits"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "placeId": {
-                    "type": "string",
-                    "format": "uuid",
-                    "description": "ID of the place to mark as visited",
-                    "example": "123e4567-e89b-12d3-a456-426614174000"
-                  }
-                },
-                "required": [
-                  "placeId"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Place marked as visited successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string",
-                      "example": "success"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error (placeId required)"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      },
-      "get": {
-        "summary": "Get user's visit history",
-        "tags": [
-          "Visits"
-        ],
-        "responses": {
-          "200": {
-            "description": "List of visited places",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "place": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "name": {
-                            "type": "string"
-                          },
-                          "slug": {
-                            "type": "string"
-                          },
-                          "coverImageUrl": {
-                            "type": "string",
-                            "nullable": true
-                          }
-                        }
-                      },
-                      "visitedAt": {
-                        "type": "string",
-                        "format": "date-time"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/me/visits/{placeId}": {
-      "delete": {
-        "summary": "Remove a place from visit history",
-        "tags": [
-          "Visits"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "placeId",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Visit removed successfully"
-          },
-          "404": {
-            "description": "Visit not found"
-          },
-          "500": {
-            "description": "Server error"
-          }
-        }
-      }
-    },
-    "/api/wards": {
-      "get": {
-        "summary": "Get all unique wards",
-        "description": "Retrieve a list of all unique wards/sub-districts from places for filtering",
-        "tags": [
-          "Wards"
-        ],
-        "responses": {
-          "200": {
-            "description": "List of wards",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Server error"
+            "description": "Contributor statistics"
           }
         }
       }

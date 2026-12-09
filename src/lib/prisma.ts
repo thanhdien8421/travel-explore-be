@@ -16,6 +16,12 @@ if (!connectionString) {
   );
 }
 
-const adapter = new PrismaPg({ connectionString });
+// Each serverless instance gets its own pool; keep it small so concurrent
+// instances do not exhaust the Supabase connection limit.
+const adapter = new PrismaPg({
+  connectionString,
+  max: Number(process.env.PG_POOL_MAX) || 5,
+  idleTimeoutMillis: 10_000,
+});
 
 export const prisma = new PrismaClient({ adapter });

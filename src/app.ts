@@ -195,8 +195,15 @@ app.use("/api/places", placeRoutes);
 app.use("/api/places", reviewRoute);
 app.use("/api", visitRoutes);
 app.use("/api/admin/places", adminPlaceRoutes);
-app.use("/api/categories", categoryRoutes);
-app.use("/api/wards", wardRoutes);
+// Reference data rarely changes: let the Vercel CDN serve it (1h, refreshed in background).
+const cacheReferenceData: express.RequestHandler = (req, res, next) => {
+  if (req.method === "GET") {
+    res.set("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+  }
+  next();
+};
+app.use("/api/categories", cacheReferenceData, categoryRoutes);
+app.use("/api/wards", cacheReferenceData, wardRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/plans", travelPlanRoutes);
 app.use("/api", bookingRoutes);
